@@ -11,6 +11,7 @@ from config.config import Config
 from pages.login_page import LoginPage
 from pages.base_page import BasePage
 from utils.element_actions import ElementActions
+from pages.admin_page import AdminPage
 
 
 HEADLESS = os.getenv("HEADLESS", str(getattr(Config, "HEADLESS", False))).lower() == "true"
@@ -42,7 +43,6 @@ BROWSER_CONFIGS = {
 async def page():
     requested = os.getenv("BROWSER", getattr(Config, "BROWSER", "chrome")).lower()
     candidates = [requested, "chrome"] if requested != "chrome" else ["chrome"]
-
     async with async_playwright() as p:
         browser = None
         for name in candidates:
@@ -61,6 +61,7 @@ async def page():
             viewport={"width": 1920, "height": 1080} if (HEADLESS or not is_chromium) else None,
         )
         page = await context.new_page()
+        await page.goto(Config.BASE_URL, wait_until="domcontentloaded")
         yield page
         await page.close()
         await context.close()
@@ -70,11 +71,13 @@ async def page():
 @pytest.fixture(scope="session")
 def login_page(page): return LoginPage(page)
 
+@pytest.fixture(scope="session")
+def admin_page(page): return AdminPage(page)
+
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session, exitstatus):
     html_path = getattr(session.config.option, "htmlpath", None)
     if not html_path:
         return
-
     report_uri = pathlib.Path(html_path).resolve().as_uri()
     print(f"\n\n📊 Test Report (Ctrl/Cmd + Click to open in Chrome):\n{report_uri}\n")

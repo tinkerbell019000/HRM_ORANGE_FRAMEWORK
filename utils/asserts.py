@@ -25,21 +25,17 @@ class Asserts:
         loc = self.get_locator(selector, *args)
         await self._verify(f"Asserting visible: {selector}", expect(loc).to_be_visible, timeout)
 
-    async def assert_text(
-        self, selector: Selector, expected: Union[str, Pattern[str]], *args, exact: bool = True, timeout: float = None
-    ):
+    async def assert_text(self, selector: Selector, expected: Union[str, Pattern[str]], *args, exact: bool = True, timeout: float = None):
         loc = self.get_locator(selector, *args)
         check = expect(loc).to_have_text if exact else expect(loc).to_contain_text
-        await self._verify(
-            f"Asserting text '{expected}' in {selector}",
-            lambda **kw: check(expected, **kw),
-            timeout,
-        )
+        await self._verify(f"Asserting text '{expected}' in {selector}",lambda **kw: check(expected, **kw),timeout,)
 
     async def assert_url(self, expected: Union[str, Pattern[str]], exact: bool = True, timeout: float = None):
         target = expected if exact else re.compile(f".*{re.escape(str(expected))}.*")
-        await self._verify(
-            f"Asserting URL matches '{expected}'",
-            lambda **kw: expect(self.page).to_have_url(target, **kw),
-            timeout,
-        )
+        await self._verify(f"Asserting URL matches '{expected}'",lambda **kw: expect(self.page).to_have_url(target, **kw),timeout,)
+
+    async def assert_list_sorted(self, actual: list[str], order: str, context: str = "List"):
+        is_descending = order.lower() == "descending"
+        expected = sorted(actual, key=str.lower, reverse=is_descending)
+        logger.info(f"Asserting {context} is sorted in {order} order")
+        assert actual == expected, f"{context} ({order}) mismatch -> Expected: {expected}, Actual: {actual}"
