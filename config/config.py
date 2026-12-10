@@ -3,3 +3,4 @@ class Config:
     DEFAULT_TIMEOUT = 20000
     USERNAME = "Admin"
     PASSWORD = "admin123"
+    HEADLESS = True

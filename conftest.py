@@ -1,43 +1,20 @@
-import asyncio
 import os
-import re
+import pathlib
 import pytest
 import pytest_asyncio
-import pathlib
-import subprocess
-import sys
 from playwright.async_api import async_playwright
 from config.config import Config
 from pages.login_page import LoginPage
-from pages.base_page import BasePage
-from utils.element_actions import ElementActions
+from pages.dashboard_page import DashboardPage
 from pages.admin_page import AdminPage
-
 
 HEADLESS = os.getenv("HEADLESS", str(getattr(Config, "HEADLESS", False))).lower() == "true"
 
 BROWSER_CONFIGS = {
-    "chrome": {
-        "type": "chromium",
-        "kwargs": {
-            "headless": HEADLESS,
-            "slow_mo": 0 if HEADLESS else 300,
-            "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"],
-        },
-    },
-    "edge": {
-        "type": "chromium",
-        "kwargs": {
-            "channel": "msedge",
-            "headless": HEADLESS,
-            "slow_mo": 0 if HEADLESS else 300,
-            "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"],
-        },
-    },
+    "chrome": {"type": "chromium","kwargs": {"headless": HEADLESS,"args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"],},},
+    "edge": {"type": "chromium","kwargs": {"channel": "msedge","headless": HEADLESS,"slow_mo": 0 if HEADLESS else 300,"args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"],},},
     "firefox": {"type": "firefox", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 300}},
-    "webkit": {"type": "webkit", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 300}},
-}
-
+    "webkit": {"type": "webkit", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 300}},}
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
 async def page():
@@ -60,6 +37,7 @@ async def page():
             no_viewport=False if HEADLESS else is_chromium,
             viewport={"width": 1920, "height": 1080} if (HEADLESS or not is_chromium) else None,
         )
+        context.set_default_timeout(Config.DEFAULT_TIMEOUT)
         page = await context.new_page()
         await page.goto(Config.BASE_URL, wait_until="domcontentloaded")
         yield page
@@ -69,10 +47,19 @@ async def page():
 
 
 @pytest.fixture(scope="session")
-def login_page(page): return LoginPage(page)
+def login_page(page):
+    return LoginPage(page)
+
 
 @pytest.fixture(scope="session")
-def admin_page(page): return AdminPage(page)
+def dashboard_page(page):
+    return DashboardPage(page)
+
+
+@pytest.fixture(scope="session")
+def admin_page(page):
+    return AdminPage(page)
+
 
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session, exitstatus):
