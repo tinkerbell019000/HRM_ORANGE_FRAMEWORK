@@ -29,8 +29,18 @@ async def page():
                     break
                 except Exception:
                     continue
+        if not browser:browser = None
+        last_err = None
+        for name in candidates:
+            if cfg := BROWSER_CONFIGS.get(name):
+                try:
+                    browser = await getattr(p, cfg["type"]).launch(**cfg["kwargs"])
+                    break
+                except Exception as exc:
+                    last_err = exc
+                    continue
         if not browser:
-            raise RuntimeError("No supported browser could be launched.")
+            raise RuntimeError(f"No supported browser could be launched. Last error: {last_err}")
 
         is_chromium = browser.browser_type.name == "chromium"
         context = await browser.new_context(
