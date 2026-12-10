@@ -12,8 +12,9 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME = "hrm-orange-framework"
-        IMAGE_TAG  = "${env.BUILD_NUMBER}"
+        IMAGE_NAME     = "hrm-orange-framework"
+        IMAGE_TAG      = "${env.BUILD_NUMBER}"
+        CONTAINER_NAME = "hrm-orange-run-${env.BUILD_NUMBER}"
     }
 
     stages {
@@ -25,15 +26,20 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                bat "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ."
+                sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ."
             }
         }
 
         stage('Run Playwright Tests') {
             steps {
-                bat """
-                    if not exist reports mkdir reports
-                    docker run --rm --ipc=host -e HEADLESS=true -e BROWSER=${params.BROWSER} -v "%CD%\\reports:/app/reports" ${IMAGE_NAME}:${IMAGE_TAG} pytest ${params.TEST_TARGET}
+                sh """
+                    rm -rf reports && mkdir -p reports
+                    docker run --name ${CONTAINER_NAME} \
+                        --ipc=host \
+                        -e HEADLESS=true \
+                        -e BROWSER=${params.BROWSER} \
+                        ${IMAGE_NAME}:${IMAGE_TAG} \
+                        pytest ${params.TEST_TARGET}
                 """
             }
         }
@@ -41,6 +47,11 @@ pipeline {
 
     post {
         always {
+            sh """
+                docker cp ${CONTAINER_NAME}:/app/reports/. reports/ || true
+                docker rm -f ${CONTAINER_NAME} || true
+                docker rmi -f ${IMAGE_NAME}:${IMAGE_TAG} || true
+            """
             archiveArtifacts artifacts: 'reports/*.html', allowEmptyArchive: true
             publishHTML(target: [
                 allowMissing: true,
@@ -50,7 +61,6 @@ pipeline {
                 reportFiles: 'report.html',
                 reportName: 'Playwright Pytest Report'
             ])
-            bat "docker rmi -f ${IMAGE_NAME}:${IMAGE_TAG} || exit 0"
         }
     }
 }
