@@ -44,7 +44,4 @@ class Asserts:
         logger.info(f"Asserting {context} is sorted in {order} order")
         assert actual == expected, f"{context} ({order}) mismatch -> Expected: {expected}, Actual: {actual}"
 
-    async def assert_not_visible(self, selector: Selector, *args, timeout: float = None):
-        loc = self.get_locator(selector, *args)
-        await self._verify(f"Asserting not visible: {selector}", expect(loc).to_be_hidden, timeout)
 

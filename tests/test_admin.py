@@ -12,11 +12,15 @@ async def ensure_admin_logged_in(login_page: LoginPage, admin_page: AdminPage):
 
 @pytest.fixture(scope="module")
 async def reusable_edit_user(admin_page: AdminPage):
-    await admin_page.navigate_to_admin()
-    username = await admin_page.create_user()
-    yield username
-    await admin_page.navigate_to_admin()
-    await admin_page.delete_user(username)
+    username = None
+    try:
+        await admin_page.navigate_to_admin()
+        username = await admin_page.create_user()
+        yield username
+    finally:
+        if username:
+            await admin_page.navigate_to_admin()
+            await admin_page.delete_user(username)
 
 
 @pytest.mark.parametrize("dropdown_label", AdminData.DROPDOWN_REQUIRED_CASES)
@@ -53,12 +57,14 @@ async def test_add_user_success(admin_page: AdminPage):
         await admin_page.navigate_to_admin()
         await admin_page.delete_user(created_username)
 
+
 @pytest.mark.parametrize("dropdown_label", AdminData.DROPDOWN_REQUIRED_CASES)
 async def test_edit_user_dropdown_required_validation(admin_page: AdminPage, reusable_edit_user: str, dropdown_label: str):
     await admin_page.navigate_to_admin()
     await admin_page.open_edit_user_form(reusable_edit_user)
     await admin_page.verify_dropdown_negative(dropdown_label, AdminData.ERR_REQUIRED)
     await admin_page.click_cancel()
+
 
 @pytest.mark.parametrize("field_label, invalid_value, expected_error, requires_password_toggle",AdminData.EDIT_TEXT_VALIDATION_CASES,)
 async def test_edit_user_text_field_validation(admin_page: AdminPage,reusable_edit_user: str,field_label: str,invalid_value: str,expected_error: str,requires_password_toggle: bool,):
@@ -71,6 +77,7 @@ async def test_edit_user_text_field_validation(admin_page: AdminPage,reusable_ed
     await admin_page.verify_text_field_negative(field_label, invalid_value, expected_error)
     await admin_page.click_cancel()
 
+
 async def test_edit_user_success(admin_page: AdminPage):
     await admin_page.navigate_to_admin()
     active_username = await admin_page.create_user()
@@ -81,6 +88,7 @@ async def test_edit_user_success(admin_page: AdminPage):
         await admin_page.navigate_to_admin()
         await admin_page.delete_user(active_username)
 
+
 async def test_delete_user_cancel(admin_page: AdminPage):
     await admin_page.navigate_to_admin()
     created_username = await admin_page.create_user()
@@ -90,10 +98,12 @@ async def test_delete_user_cancel(admin_page: AdminPage):
         await admin_page.navigate_to_admin()
         await admin_page.delete_user(created_username)
 
+
 async def test_delete_user_success(admin_page: AdminPage):
     await admin_page.navigate_to_admin()
     created_username = await admin_page.create_user()
     await admin_page.delete_user(created_username)
+
 
 @pytest.mark.parametrize("sort_order", AdminData.SORT_ORDERS)
 async def test_username_column_sorting(admin_page: AdminPage, sort_order: str):

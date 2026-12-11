@@ -2,31 +2,31 @@ from playwright.async_api import Page
 from utils.element_actions import ElementActions
 from utils.asserts import Asserts
 
-
 class BasePage:
-    ADD_BUTTON = "//button[normalize-space()='Add']"
-    SUBMIT_BUTTON = "button[type='submit']"
-    CANCEL_BUTTON = "//button[normalize-space()='Cancel']"
-    DELETE_SELECTED_BUTTON = "//button[normalize-space()='Delete Selected']"
-    CONFIRM_DELETE_BUTTON = "//button[normalize-space()='Yes, Delete']"
-    CANCEL_DELETE_BUTTON = "//button[normalize-space()='No, Cancel']"
-    TOAST_MESSAGE = "//p[contains(@class,'oxd-text--toast-message') and contains(.,'{}')]"
-    LOADING_SPINNER = "div.oxd-loading-spinner"
-    TABLE_BODY = "div.oxd-table-body"
-
     def __init__(self, page: Page):
         self.page = page
         self.actions = ElementActions(page)
         self.asserts = Asserts(page)
 
-    def _locator(self, template: str, *args) -> str:
-        return template.format(*args)
+        self.SIDE_MENU_ITEM = "//aside//span[normalize-space()='{}']"
+        self.BUTTON_BY_TEXT = "//button[normalize-space()='{}']"
+        self.SUBMIT_BUTTON = "button[type='submit']"
+        self.TOAST_MESSAGE = "//div[@aria-live='assertive']//p[contains(.,'{}')]"
+        self.TABLE_BODY = "//div[@role='table']//div[@role='rowgroup'][.//div[@role='cell']]"
+        self.TABLE_STATUS_TEXT = "//div[@role='table']/preceding::span[contains(.,'{}')]"
 
-    async def wait_for_loader(self):
-        await self.actions.waits.wait_for_element_hidden(self.LOADING_SPINNER)
+    async def click_side_menu(self, menu_name: str):
+        await self.actions.click_on_element(self.SIDE_MENU_ITEM, menu_name)
+
+    async def wait_for_loader(self, status_text: str = "Record"):
+            await self.page.wait_for_load_state("domcontentloaded")
+            await self.actions.waits.wait_for_element_visible(self.TABLE_STATUS_TEXT, status_text)
+
+    async def click_button(self, button_text: str):
+        await self.actions.click_on_element(self.BUTTON_BY_TEXT, button_text)
 
     async def click_submit(self):
         await self.actions.click_on_element(self.SUBMIT_BUTTON)
 
     async def click_cancel(self):
-        await self.actions.click_on_element(self.CANCEL_BUTTON)
+        await self.click_button("Cancel")

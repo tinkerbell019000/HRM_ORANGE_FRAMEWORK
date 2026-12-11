@@ -22,9 +22,7 @@ class AdminData:
     MSG_NO_RECORDS = "No Records Found"
     DROPDOWN_REQUIRED_CASES = ["User Role", "Status"]
     ADD_TEXT_VALIDATION_CASES = [("Username", "", ERR_REQUIRED),("Username", "usr", ERR_USERNAME_MIN),("Password", "123", ERR_PASSWORD_MIN),("Confirm Password", "Mismatch@123", ERR_PASSWORD_MISMATCH),]
-
     EDIT_TEXT_VALIDATION_CASES = [("Username", "abc", ERR_USERNAME_MIN, False),("Password", "123", ERR_PASSWORD_MIN, True),("Confirm Password", "WrongPass@123", ERR_PASSWORD_MISMATCH, True),]
-
     SORT_ORDERS = ["Ascending", "Descending"]
 
     @staticmethod
@@ -47,7 +45,6 @@ class JobCategoryData:
     MSG_UPDATED = "Successfully Updated"
     MSG_DELETED = "Successfully Deleted"
     ADD_NAME_VALIDATION_CASES = [("", ERR_REQUIRED),("   ", ERR_REQUIRED),("A" * 51, ERR_MAX_LENGTH),]
-
     EDIT_NAME_VALIDATION_CASES = [("", ERR_REQUIRED),("   ", ERR_REQUIRED),]
 
     @staticmethod

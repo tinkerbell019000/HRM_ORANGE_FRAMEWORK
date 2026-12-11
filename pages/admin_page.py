@@ -1,59 +1,58 @@
+from playwright.async_api import Page
 from pages.base_page import BasePage
-from pages.dashboard_page import DashboardPage
 from utils.test_data import AdminData
 
-
 class AdminPage(BasePage):
-    CHANGE_PASSWORD_CHECKBOX = "//label[normalize-space()='Yes']//span"
-    AUTOCOMPLETE_OPTION = "//div[@role='listbox']//div[@role='option' and not(contains(.,'Searching'))]"
-    ROW_CHECKBOX_BY_USER = "//div[@role='row'][.//div[normalize-space()='{}']]//span[contains(@class,'oxd-checkbox-input')]"
-    SELECT_ALL_CHECKBOX = "//div[@role='columnheader']//span[contains(@class,'oxd-checkbox-input')]"
-    TABLE_USER_ROW = "//div[@role='row'][.//div[normalize-space()='{}']]"
-    ROW_ACTION_BY_USER = "//div[@role='row'][.//div[normalize-space()='{}']]//i[contains(@class,'{}')]"
-    DROPDOWN_BY_LABEL = "//label[normalize-space()='{}']/ancestor::div[contains(@class,'oxd-input-group')]//div[contains(@class,'oxd-select-text-input')]"
-    DROPDOWN_OPTION = "//div[@role='listbox']//div[@role='option' and normalize-space()='{}']"
-    DROPDOWN_OPTIONS = "//div[@role='listbox']//div[@role='option']"
-    INPUT_BY_LABEL = "//label[normalize-space()='{}']/ancestor::div[contains(@class,'oxd-input-group')]//input"
-    FIELD_ERROR_BY_LABEL = "//label[normalize-space()='{}']/ancestor::div[contains(@class,'oxd-input-group')]//span[contains(@class,'oxd-input-field-error-message')]"
-    COLUMN_SORT_ICON = "//div[@role='columnheader'][contains(.,'{}')]//i[contains(@class,'oxd-table-header-sort-icon')]"
-    COLUMN_SORT_OPTION = "//div[@role='columnheader'][contains(.,'{}')]//span[normalize-space()='{}']"
-    COLUMN_CELLS_BY_HEADER = ("//div[@class='oxd-table-body']//div[@role='row']""//div[@role='cell'][count(//div[@role='columnheader'][contains(.,'{}')]/preceding-sibling::div[@role='columnheader']) + 1]")
-
-    def __init__(self, page):
-        super().__init__(page)
-        self.dashboard = DashboardPage(page)
+    def __init__(self, page: Page):
+        BasePage.__init__(self, page)
+        self.DASHBOARD_HEADER = "//header//span/h6[not(preceding-sibling::h6)]"
+        self.CHECKBOX_BY_LABEL = "//label[normalize-space()='{}']//input[@type='checkbox']/following-sibling::span"
+        self.AUTOCOMPLETE_OPTION = "//div[@role='listbox']//div[@role='option' and not(contains(.,'Searching'))]"
+        self.TABLE_CHECKBOX_BY_ROLE = "//div[@role='{}'][contains(.,'{}')]//input[@type='checkbox']/following-sibling::span"
+        self.TABLE_ROW_BY_TEXT = "//div[@role='row'][.//div[normalize-space()='{}']]"
+        self.ROW_ACTION_BUTTON = "//div[@role='row'][.//div[normalize-space()='{}']]//button[{}-sibling::button]"
+        self.DROPDOWN_BY_LABEL = "//label[normalize-space()='{}']/parent::div/following-sibling::div//div[normalize-space() and not(.//div)]"
+        self.DROPDOWN_OPTION = "//div[@role='listbox']//div[@role='option'][contains(normalize-space(),'{}')]"
+        self.INPUT_BY_LABEL = "//label[normalize-space()='{}']/parent::div/following-sibling::div//input"
+        self.FIELD_ERROR_BY_LABEL = "//label[normalize-space()='{}']/parent::div/following-sibling::span"
+        self.COLUMN_SORT_TRIGGER = "//div[@role='columnheader'][contains(.,'{}')]//i[following-sibling::div[@role='dropdown']]"
+        self.COLUMN_SORT_OPTION = "//div[@role='columnheader'][contains(.,'{}')]//ul[@role='menu']//span[normalize-space()='{}']"
+        self.COLUMN_CELLS_BY_HEADER = ("//div[@role='table']//div[@role='row'][.//div[@role='cell']]" "//div[@role='cell'][count(//div[@role='columnheader'][contains(.,'{}')]/preceding-sibling::div[@role='columnheader'] " "| //div[@role='columnheader'][contains(.,'{}')])]")
 
     async def navigate_to_admin(self):
-        await self.dashboard.navigate_to_admin()
-        await self.wait_for_loader()
+        if "/admin/viewSystemUsers" not in self.page.url:
+            await self.click_side_menu("Admin")
+            await self.asserts.assert_url("/admin/viewSystemUsers", exact=False)
+            await self.wait_for_loader()
+        await self.asserts.assert_text(self.DASHBOARD_HEADER, "Admin")
 
     async def open_add_user_form(self):
-        await self.actions.click_on_element(self.ADD_BUTTON)
-        await self.wait_for_loader()
+        await self.click_button("Add")
+        await self.asserts.assert_visible(self.INPUT_BY_LABEL, "Username")
 
     async def open_edit_user_form(self, username: str):
         await self.search_user(username)
-        await self.actions.click_on_element(self._locator(self.ROW_ACTION_BY_USER, username, "bi-pencil-fill"))
-        await self.wait_for_loader()
-        await self.actions.waits.wait_for_input_populated(self._locator(self.INPUT_BY_LABEL, "Username"), username)
+        await self.actions.click_on_element(self.ROW_ACTION_BUTTON, username, "preceding")
+        await self.actions.waits.wait_for_input_populated(self.INPUT_BY_LABEL, username, "Username")
 
     async def enable_change_password(self):
-        await self.actions.click_on_element(self.CHANGE_PASSWORD_CHECKBOX)
+        await self.actions.click_on_element(self.CHECKBOX_BY_LABEL, "Yes")
+        await self.actions.waits.wait_for_element_visible(self.INPUT_BY_LABEL, "Password")
 
     async def select_dropdown_option(self, label: str, option: str):
-        await self.actions.click_on_element(self._locator(self.DROPDOWN_BY_LABEL, label))
-        await self.actions.click_on_element(self._locator(self.DROPDOWN_OPTION, option))
+        await self.actions.click_on_element(self.DROPDOWN_BY_LABEL, label)
+        await self.actions.click_on_element(self.DROPDOWN_OPTION, option)
 
     async def enter_text_field(self, label: str, value: str):
-        await self.actions.enter_text(self._locator(self.INPUT_BY_LABEL, label), value)
+        await self.actions.enter_text(self.INPUT_BY_LABEL, value, label)
 
     async def select_employee_name(self, partial_name: str = AdminData.EMPLOYEE_HINT):
         await self.enter_text_field("Employee Name", partial_name)
         await self.actions.click_first_element(self.AUTOCOMPLETE_OPTION)
 
     async def verify_dropdown_negative(self, dropdown_label: str, expected_error: str = AdminData.ERR_REQUIRED):
-        await self.actions.click_on_element(self._locator(self.DROPDOWN_BY_LABEL, dropdown_label))
-        await self.actions.click_first_element(self.DROPDOWN_OPTIONS)
+        await self.actions.click_on_element(self.DROPDOWN_BY_LABEL, dropdown_label)
+        await self.actions.click_first_element(self.DROPDOWN_OPTION, "")
         await self.click_submit()
         await self.asserts.assert_text(self.FIELD_ERROR_BY_LABEL, expected_error, dropdown_label, exact=False)
 
@@ -74,7 +73,7 @@ class AdminPage(BasePage):
         await self.select_employee_name(employee_hint)
         await self.select_dropdown_option("Status", status)
         await self.enter_text_field("Username", target_username)
-        await self.actions.waits.wait_for_element_hidden(self._locator(self.FIELD_ERROR_BY_LABEL, "Username"))
+        await self.actions.waits.wait_for_element_hidden(self.FIELD_ERROR_BY_LABEL, "Username")
         await self.enter_text_field("Password", password)
         await self.enter_text_field("Confirm Password", password)
         await self.click_submit()
@@ -83,8 +82,7 @@ class AdminPage(BasePage):
         await self.wait_for_loader()
         return target_username
 
-    async def update_user(
-        self,current_username: str,new_username: str = None,new_role: str = AdminData.UPDATED_ROLE,new_status: str = AdminData.UPDATED_STATUS,new_password: str = AdminData.UPDATED_PASSWORD,) -> str:
+    async def update_user(self,current_username: str,new_username: str = None,new_role: str = AdminData.UPDATED_ROLE,new_status: str = AdminData.UPDATED_STATUS,new_password: str = AdminData.UPDATED_PASSWORD,) -> str:
         target_username = new_username or AdminData.random_username("upd")
         await self.open_edit_user_form(current_username)
         await self.select_dropdown_option("User Role", new_role)
@@ -94,7 +92,7 @@ class AdminPage(BasePage):
             await self.enable_change_password()
             await self.enter_text_field("Password", new_password)
             await self.enter_text_field("Confirm Password", new_password)
-        await self.actions.waits.wait_for_element_hidden(self._locator(self.FIELD_ERROR_BY_LABEL, "Username"))
+        await self.actions.waits.wait_for_element_hidden(self.FIELD_ERROR_BY_LABEL, "Username")
         await self.click_submit()
         await self.asserts.assert_visible(self.TOAST_MESSAGE, AdminData.MSG_UPDATED)
         await self.asserts.assert_url("/admin/viewSystemUsers", exact=False)
@@ -103,26 +101,26 @@ class AdminPage(BasePage):
 
     async def search_user(self, username: str):
         await self.enter_text_field("Username", username)
-        await self.click_submit()
+        async with self.page.expect_response(lambda res: "/api/v2/admin/users" in res.url and res.status == 200):
+            await self.click_submit()
         await self.wait_for_loader()
 
     async def verify_user_in_table(self, username: str):
         await self.search_user(username)
-        await self.asserts.assert_visible(self.TABLE_USER_ROW, username)
+        await self.asserts.assert_visible(self.TABLE_ROW_BY_TEXT, username)
 
     async def cancel_delete_user(self, username: str):
         await self.search_user(username)
-        await self.actions.click_on_element(self._locator(self.ROW_ACTION_BY_USER, username, "bi-trash"))
-        await self.asserts.assert_visible(self.CANCEL_DELETE_BUTTON)
-        await self.actions.click_on_element(self.CANCEL_DELETE_BUTTON)
-        await self.asserts.assert_visible(self.TABLE_USER_ROW, username)
+        await self.actions.click_on_element(self.ROW_ACTION_BUTTON, username, "following")
+        await self.asserts.assert_visible(self.BUTTON_BY_TEXT, "No, Cancel")
+        await self.click_button("No, Cancel")
+        await self.asserts.assert_visible(self.TABLE_ROW_BY_TEXT, username)
 
     async def delete_user(self, username: str):
         await self.search_user(username)
-        row_trash = self.actions.find_locator(self._locator(self.ROW_ACTION_BY_USER, username, "bi-trash"))
-        if await row_trash.is_visible():
-            await row_trash.click()
-            await self.actions.click_on_element(self.CONFIRM_DELETE_BUTTON)
+        if await self.actions.is_element_visible(self.TABLE_ROW_BY_TEXT, username):
+            await self.actions.click_on_element(self.ROW_ACTION_BUTTON, username, "following")
+            await self.click_button("Yes, Delete")
             await self.asserts.assert_visible(self.TOAST_MESSAGE, AdminData.MSG_DELETED)
             await self.wait_for_loader()
 
@@ -130,24 +128,26 @@ class AdminPage(BasePage):
         if not usernames:
             return
         await self.navigate_to_admin()
-        if batch_prefix:
-            await self.search_user(batch_prefix)
-            select_all = self.actions.find_locator(self.SELECT_ALL_CHECKBOX)
-            if await select_all.is_visible():
-                await select_all.click()
-                delete_selected = self.actions.find_locator(self.DELETE_SELECTED_BUTTON)
-                if await delete_selected.is_visible():
-                    await delete_selected.click()
-                    await self.actions.click_on_element(self.CONFIRM_DELETE_BUTTON)
-                    await self.asserts.assert_visible(self.TOAST_MESSAGE, AdminData.MSG_DELETED)
-                    await self.wait_for_loader()
-                    return
+        if batch_prefix and await self._bulk_delete_by_prefix(batch_prefix):
+            return
         for username in usernames:
             await self.delete_user(username)
 
-    async def verify_column_sorting(self, column_name: str, sort_order: str):
-        await self.actions.click_on_element(self._locator(self.COLUMN_SORT_ICON, column_name))
-        await self.actions.click_on_element(self._locator(self.COLUMN_SORT_OPTION, column_name, sort_order))
+    async def _bulk_delete_by_prefix(self, batch_prefix: str) -> bool:
+        await self.search_user(batch_prefix)
+        if not await self.actions.click_if_visible(self.TABLE_CHECKBOX_BY_ROLE, "columnheader", ""):
+            return False
+        if not await self.actions.click_if_visible(self.BUTTON_BY_TEXT, "Delete Selected"):
+            return False
+        await self.click_button("Yes, Delete")
+        await self.asserts.assert_visible(self.TOAST_MESSAGE, AdminData.MSG_DELETED)
         await self.wait_for_loader()
-        cell_values = [text.strip() for text in await self.actions.get_all_texts(self._locator(self.COLUMN_CELLS_BY_HEADER, column_name)) if text.strip()]
+        return True
+
+    async def verify_column_sorting(self, column_name: str, sort_order: str):
+        await self.actions.click_on_element(self.COLUMN_SORT_TRIGGER, column_name)
+        async with self.page.expect_response(lambda res: "/api/v2/admin/users" in res.url and res.status == 200):
+            await self.actions.click_on_element(self.COLUMN_SORT_OPTION, column_name, sort_order)
+        await self.wait_for_loader()
+        cell_values = [ text.strip() for text in await self.actions.get_all_texts(self.COLUMN_CELLS_BY_HEADER, column_name, column_name) if text.strip()]
         await self.asserts.assert_list_sorted(cell_values, sort_order, context=f"{column_name} column")

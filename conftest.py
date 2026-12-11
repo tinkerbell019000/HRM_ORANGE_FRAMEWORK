@@ -11,10 +11,23 @@ from pages.admin_page import AdminPage
 HEADLESS = os.getenv("HEADLESS", str(getattr(Config, "HEADLESS", False))).lower() == "true"
 
 BROWSER_CONFIGS = {
-    "chrome": {"type": "chromium","kwargs": {"headless": HEADLESS,"args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"],},},
-    "edge": {"type": "chromium","kwargs": {"channel": "msedge","headless": HEADLESS,"slow_mo": 0 if HEADLESS else 300,"args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"],},},
+    "chrome": {
+        "type": "chromium",
+        "kwargs": {"headless": HEADLESS, "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"]},
+    },
+    "edge": {
+        "type": "chromium",
+        "kwargs": {
+            "channel": "msedge",
+            "headless": HEADLESS,
+            "slow_mo": 0 if HEADLESS else 300,
+            "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"],
+        },
+    },
     "firefox": {"type": "firefox", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 300}},
-    "webkit": {"type": "webkit", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 300}},}
+    "webkit": {"type": "webkit", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 300}},
+}
+
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
 async def page():
@@ -22,14 +35,6 @@ async def page():
     candidates = [requested, "chrome"] if requested != "chrome" else ["chrome"]
     async with async_playwright() as p:
         browser = None
-        for name in candidates:
-            if cfg := BROWSER_CONFIGS.get(name):
-                try:
-                    browser = await getattr(p, cfg["type"]).launch(**cfg["kwargs"])
-                    break
-                except Exception:
-                    continue
-        if not browser:browser = None
         last_err = None
         for name in candidates:
             if cfg := BROWSER_CONFIGS.get(name):
