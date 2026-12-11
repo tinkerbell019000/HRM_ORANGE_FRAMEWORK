@@ -7,6 +7,8 @@ from config.config import Config
 from pages.login_page import LoginPage
 from pages.dashboard_page import DashboardPage
 from pages.admin_page import AdminPage
+from utils.test_data import AppRoute
+
 
 HEADLESS = os.getenv("HEADLESS", str(getattr(Config, "HEADLESS", False))).lower() == "true"
 
@@ -54,7 +56,7 @@ async def page():
         )
         context.set_default_timeout(Config.DEFAULT_TIMEOUT)
         page = await context.new_page()
-        await page.goto(Config.BASE_URL, wait_until="domcontentloaded")
+        await page.goto(Config.url(AppRoute.LOGIN), wait_until="domcontentloaded")
         yield page
         await page.close()
         await context.close()

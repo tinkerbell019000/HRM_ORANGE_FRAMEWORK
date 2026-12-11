@@ -2,18 +2,16 @@ pipeline {
     agent any
 
     options {
-        timeout(time: 60, unit: 'MINUTES')
         timestamps()
-    }
-
-    parameters {
-        choice(name: 'BROWSER', choices: ['chrome', 'firefox', 'webkit'], description: 'Browser to execute tests on')
-        string(name: 'TEST_TARGET', defaultValue: 'tests/', description: 'Specific test file or folder (e.g., tests/test_admin.py)')
+        timeout(time: 10, unit: 'MINUTES')
+        disableConcurrentBuilds()
     }
 
     environment {
-        IMAGE_NAME = "hrm-orange-framework"
-        IMAGE_TAG  = "${env.BUILD_NUMBER}"
+        BASE_URL = 'https://orangehrmlive.com'
+        HEADLESS = 'true'
+        BROWSER = 'chrome'
+        PYTHONUNBUFFERED = '1'
     }
 
     stages {
@@ -23,34 +21,50 @@ pipeline {
             }
         }
 
-        stage('Build Docker Image') {
+        stage('Setup Environment') {
             steps {
-                bat "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} ."
+                sh '''
+                    python3 -m venv .venv
+                    . .venv/bin/activate
+                    pip install --upgrade pip
+                    pip install -r requirements.txt
+                    playwright install chromium
+                    playwright install-deps chromium || true
+                '''
             }
         }
 
-        stage('Run Playwright Tests') {
+        stage('Run UI Tests') {
             steps {
-                bat """
-                    if not exist reports mkdir reports
-                    docker run --rm --ipc=host -e HEADLESS=true -e BROWSER=${params.BROWSER} -v "%CD%\\reports:/app/reports" ${IMAGE_NAME}:${IMAGE_TAG} pytest ${params.TEST_TARGET}
-                """
+                withCredentials([usernamePassword(
+                    credentialsId: 'orangehrm-credentials',
+                    usernameVariable: 'ORANGEHRM_USERNAME',
+                    passwordVariable: 'ORANGEHRM_PASSWORD'
+                )]) {
+                    sh '''
+                        . .venv/bin/activate
+                        mkdir -p reports
+                        pytest
+                    '''
+                }
             }
         }
     }
 
     post {
         always {
-            archiveArtifacts artifacts: 'reports/*.html', allowEmptyArchive: true
+            archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
             publishHTML(target: [
                 allowMissing: true,
                 alwaysLinkToLastBuild: true,
                 keepAll: true,
                 reportDir: 'reports',
                 reportFiles: 'report.html',
-                reportName: 'Playwright Pytest Report'
+                reportName: 'Playwright Pytest HTML Report'
             ])
-            bat "docker rmi -f ${IMAGE_NAME}:${IMAGE_TAG} || exit 0"
+        }
+        cleanup {
+            cleanWs()
         }
     }
 }
