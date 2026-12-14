@@ -40,14 +40,14 @@ class AdminPage(BasePage):
         await self.actions.click_on_element(self.CHANGE_PASSWORD_CHECKBOX)
 
     async def select_dropdown_option(self, label: str, option: str):
-        await self.actions.click_on_element(self._locator(self.DROPDOWN_BY_LABEL, label))
-        await self.actions.click_on_element(self._locator(self.DROPDOWN_OPTION, option))
+        await self.actions.click_on_element(self.DROPDOWN_BY_LABEL, label)
+        await self.actions.click_on_element(self.DROPDOWN_OPTION, option)
 
     async def enter_text_field(self, label: str, value: str):
-        await self.actions.enter_text(self._locator(self.INPUT_BY_LABEL, label), value)
+        await self.actions.enter_text(self.INPUT_BY_LABEL, value, label)
 
     async def select_employee_name(self, partial_name: str = AdminData.EMPLOYEE_HINT):
-        await self.enter_text_field("Employee Name", partial_name)
+        await self.enter_text_field(AdminField.EMPLOYEE_NAME, partial_name)
         await self.actions.click_first_element(self.AUTOCOMPLETE_OPTION)
 
     async def verify_dropdown_negative(self, dropdown_label: str, expected_error: str = AdminData.ERR_REQUIRED):
@@ -68,7 +68,7 @@ class AdminPage(BasePage):
     async def create_user(self,username: str = None,password: str = AdminData.VALID_PASSWORD,role: str = AdminData.DEFAULT_ROLE,status: str = AdminData.DEFAULT_STATUS,employee_hint: str = AdminData.EMPLOYEE_HINT,) -> str:
         target_username = username or AdminData.random_username("usr")
         await self.open_add_user_form()
-        await self.select_dropdown_option("User Role", role)
+        await self.select_dropdown_option(AdminField.USER_ROLE, role)
         await self.select_employee_name(employee_hint)
         await self.select_dropdown_option("Status", status)
         await self.enter_text_field("Username", target_username)
@@ -85,9 +85,9 @@ class AdminPage(BasePage):
         self,current_username: str,new_username: str = None,new_role: str = AdminData.UPDATED_ROLE,new_status: str = AdminData.UPDATED_STATUS,new_password: str = AdminData.UPDATED_PASSWORD,) -> str:
         target_username = new_username or AdminData.random_username("upd")
         await self.open_edit_user_form(current_username)
-        await self.select_dropdown_option("User Role", new_role)
-        await self.select_dropdown_option("Status", new_status)
-        await self.enter_text_field("Username", target_username)
+        await self.select_dropdown_option(AdminField.USER_ROLE, new_role)
+        await self.select_dropdown_option(AdminField.STATUS, new_status)
+        await self.enter_text_field(AdminField.USERNAME, target_username)
         if new_password:
             await self.enable_change_password()
             await self.enter_text_field("Password", new_password)
@@ -106,16 +106,20 @@ class AdminPage(BasePage):
 
     async def verify_user_in_table(self, username: str):
         await self.search_user(username)
-        await self.asserts.assert_visible(self.TABLE_USER_ROW, username)
+        await self.asserts.assert_visible(self.TABLE_ROW_BY_TEXT, username)
 
     async def cancel_delete_user(self, username: str):
         await self.search_user(username)
-        await self.actions.click_on_element(self._locator(self.ROW_ACTION_BY_USER, username, "bi-trash"))
-        await self.asserts.assert_visible(self.CANCEL_DELETE_BUTTON)
-        await self.actions.click_on_element(self.CANCEL_DELETE_BUTTON)
-        await self.asserts.assert_visible(self.TABLE_USER_ROW, username)
+        await self.actions.click_on_element(self.ROW_ACTION_BUTTON, username, "first")
+        await self.asserts.assert_visible(self.BUTTON_BY_TEXT, ButtonText.CANCEL_DELETE)
+        await self.click_button(ButtonText.CANCEL_DELETE)
+        await self.asserts.assert_visible(self.TABLE_ROW_BY_TEXT, username)
 
     async def delete_user(self, username: str):
+        if not username:
+            return
+        await self.actions.click_if_visible(self.BUTTON_BY_TEXT, ButtonText.CANCEL_DELETE)
+        await self.navigate_to_admin()
         await self.search_user(username)
         row_trash = self.actions.find_locator(self._locator(self.ROW_ACTION_BY_USER, username, "bi-trash"))
         if await row_trash.is_visible():

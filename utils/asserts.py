@@ -7,7 +7,6 @@ from utils.logger import get_logger
 logger = get_logger(__name__)
 Selector = Union[str, Locator]
 
-
 class Asserts:
     def __init__(self, page: Page, timeout: float = Config.DEFAULT_TIMEOUT):
         self.page = page
@@ -45,8 +44,4 @@ class Asserts:
         logger.info(f"Asserting {context} is sorted in {order} order")
         assert actual == expected, f"{context} ({order}) mismatch -> Expected: {expected}, Actual: {actual}"
 
-
-    async def assert_not_visible(self, selector: Selector, *args, timeout: float = None):
-        loc = self.get_locator(selector, *args)
-        await self._verify(f"Asserting not visible: {selector}", expect(loc).to_be_hidden, timeout)
 

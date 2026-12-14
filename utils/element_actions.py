@@ -5,6 +5,7 @@ import string
 from playwright.async_api import Page, Locator
 from utils.waits import Waits
 from utils.logger import get_logger
+from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -13,6 +14,8 @@ class ElementActions:
         self.page = page
         self.waits = Waits(page)
 
+    async def open_website(self, url: str):
+        await self.page.goto(url, wait_until="domcontentloaded")
     async def open_website(self, url: str):
         await self.page.goto(url, wait_until="domcontentloaded")
 
@@ -51,12 +54,22 @@ class ElementActions:
 
     def random_string_generator(self, text: str) -> str:
         return f"{text}_{''.join(random.choices(string.ascii_lowercase, k=5))}"
+    def random_string_generator(self, text: str) -> str:
+        return f"{text}_{''.join(random.choices(string.ascii_lowercase, k=5))}"
 
+    def write_json_file(self, file_name: str, json_data: dict):
     def write_json_file(self, file_name: str, json_data: dict):
         os.makedirs("./data", exist_ok=True)
         file_path = os.path.join("./data", f"{file_name}.json")
         with open(file_path, "w", encoding="utf-8") as file:
             json.dump(json_data, file, indent=2)
+        file_path = os.path.join("./data", f"{file_name}.json")
+        with open(file_path, "w", encoding="utf-8") as file:
+            json.dump(json_data, file, indent=2)
+
+    def read_json_file(self, file_path: str) -> dict:
+        with open(file_path, "r", encoding="utf-8") as file:
+            return json.load(file)
 
     def read_json_file(self, file_path: str) -> dict:
         with open(file_path, "r", encoding="utf-8") as file:
