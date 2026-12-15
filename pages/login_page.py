@@ -2,6 +2,7 @@ from config.config import Config
 from pages.base_page import BasePage
 from utils.test_data import AdminData, AppRoute
 
+
 class LoginPage(BasePage):
     def _init_locators(self):
         self.USERNAME_INPUT = "input[name='username']"
@@ -14,7 +15,7 @@ class LoginPage(BasePage):
 
     async def _wait_for_auth_state(self):
         await self.page.wait_for_load_state("domcontentloaded")
-        await self.actions.waits.wait_for_first_element_visible(self.AUTH_READY)
+        await self.actions.waits.wait_for_first_element_visible(self.AUTH_READY, timeout=45000)
 
     async def _wait_for_login_form_ready(self):
         await self.wait_for_page_ready(self.USERNAME_INPUT)
@@ -32,7 +33,7 @@ class LoginPage(BasePage):
         await self.actions.click_on_element(self.LOGIN_BUTTON)
 
     async def verify_login_success(self):
-        await self.asserts.assert_url(AppRoute.DASHBOARD, exact=False)
+        await self.asserts.assert_url(AppRoute.DASHBOARD, exact=False, timeout=45000)
         await self.wait_for_page_ready(self.DASHBOARD_HEADER)
         await self.actions.waits.wait_for_element_visible(self.USER_DROPDOWN)
         await self.actions.waits.wait_for_element_visible(self.SIDE_MENU_ITEM, AdminData.MENU_ADMIN)
@@ -57,5 +58,6 @@ class LoginPage(BasePage):
         await self._wait_for_auth_state()
         if await self.actions.is_element_visible(self.USER_DROPDOWN):
             await self.logout()
-        await self.actions.open_website(Config.url(AppRoute.LOGIN))
+        elif AppRoute.LOGIN not in self.page.url:
+            await self.actions.open_website(Config.url(AppRoute.LOGIN))
         await self._wait_for_login_form_ready()

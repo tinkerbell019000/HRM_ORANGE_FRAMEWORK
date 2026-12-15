@@ -1,11 +1,13 @@
 import os
 
+
 class Config:
-    BASE_URL = os.getenv("BASE_URL","https://" + "opensource-demo.orangehrmlive.com/web/index.php")
+    BASE_URL = os.getenv("BASE_URL", "https://opensource-demo.orangehrmlive.com/web/index.php")
     DEFAULT_TIMEOUT = int(os.getenv("DEFAULT_TIMEOUT", "20000"))
     USERNAME = os.getenv("ORANGEHRM_USERNAME")
     PASSWORD = os.getenv("ORANGEHRM_PASSWORD")
     HEADLESS = os.getenv("HEADLESS", "true").lower() == "true"
+    BROWSER = os.getenv("BROWSER", "chrome").lower()
 
     @classmethod
     def url(cls, route: str = "") -> str:

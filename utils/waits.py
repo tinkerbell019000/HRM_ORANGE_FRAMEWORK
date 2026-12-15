@@ -1,5 +1,7 @@
 from typing import Union
-from playwright.async_api import Page, Locator, expect
+
+from playwright.async_api import Locator, Page, expect
+
 from config.config import Config
 from utils.logger import get_logger
 

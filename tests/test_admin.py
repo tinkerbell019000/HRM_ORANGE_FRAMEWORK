@@ -1,6 +1,7 @@
 import pytest
-from pages.login_page import LoginPage
+
 from pages.admin_page import AdminPage
+from pages.login_page import LoginPage
 from utils.test_data import AdminData, AdminField, ValidationMessage
 
 
@@ -85,8 +86,8 @@ async def test_edit_user_dropdown_required_validation(admin_page: AdminPage, reu
     await admin_page.click_cancel()
 
 
-@pytest.mark.parametrize("field_label, invalid_value, expected_error, requires_password_toggle",AdminData.EDIT_TEXT_VALIDATION_CASES,)
-async def test_edit_user_text_field_validation(admin_page: AdminPage,reusable_edit_user: str,field_label: str,invalid_value: str,expected_error: str,requires_password_toggle: bool,):
+@pytest.mark.parametrize("field_label, invalid_value, expected_error, requires_password_toggle", AdminData.EDIT_TEXT_VALIDATION_CASES)
+async def test_edit_user_text_field_validation(admin_page: AdminPage, reusable_edit_user: str, field_label: str, invalid_value: str, expected_error: str, requires_password_toggle: bool):
     await admin_page.navigate_to_admin()
     await admin_page.open_edit_user_form(reusable_edit_user)
     if requires_password_toggle:
@@ -102,11 +103,14 @@ async def test_edit_user_success(admin_page: AdminPage, managed_user: dict):
     managed_user["username"] = updated_username
     await admin_page.verify_user_in_table(updated_username)
 
+
 async def test_delete_user_cancel(admin_page: AdminPage, managed_user: dict):
     await admin_page.cancel_delete_user(managed_user["username"])
 
+
 async def test_delete_user_success(admin_page: AdminPage, managed_user: dict):
     await admin_page.delete_user(managed_user["username"])
+
 
 @pytest.mark.parametrize("sort_order", AdminData.SORT_ORDERS)
 async def test_username_column_sorting(admin_page: AdminPage, managed_users: tuple[str, list[str]], sort_order: str):

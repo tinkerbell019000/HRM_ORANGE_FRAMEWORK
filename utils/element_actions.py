@@ -2,13 +2,13 @@ import json
 import os
 import random
 import string
-from typing import Union
-from playwright.async_api import Page, Locator
-from utils.waits import Waits
+
+from playwright.async_api import Locator, Page
+
 from utils.logger import get_logger
+from utils.waits import Selector, Waits
 
 logger = get_logger(__name__)
-Selector = Union[str, Locator]
 
 
 class ElementActions:
@@ -29,9 +29,7 @@ class ElementActions:
         return False
 
     def find_locator(self, selector: Selector, *args) -> Locator:
-        if isinstance(selector, str):
-            return self.page.locator(selector.format(*args) if args else selector)
-        return selector
+        return self.waits._to_locator(selector, *args)
 
     async def click_on_element(self, selector: Selector, *args):
         await self.find_locator(selector, *args).click()
