@@ -1,25 +1,52 @@
 import os
 import pathlib
+
 import pytest
 import pytest_asyncio
 from playwright.async_api import async_playwright
+
 from config.config import Config
-from pages.login_page import LoginPage
-from pages.dashboard_page import DashboardPage
 from pages.admin_page import AdminPage
+from pages.dashboard_page import DashboardPage
+from pages.job_category_page import JobCategoryPage
+from pages.login_page import LoginPage
 from utils.test_data import AppRoute
 
+HEADLESS = os.getenv("HEADLESS", str(getattr(Config, "HEADLESS", True))).strip().lower() == "true"
+BROWSER_CONFIGS = {
+    "chrome": {"type": "chromium", "kwargs": {"headless": HEADLESS, "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"]}},
+    "edge": {"type": "chromium", "kwargs": {"channel": "msedge", "headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150, "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"]}},
+    "firefox": {"type": "firefox", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}},
+    "webkit": {"type": "webkit", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}},
+}
 
-HEADLESS = os.getenv("HEADLESS", str(getattr(Config, "HEADLESS", False))).lower() == "true"
 
-@@ -54,28 +56,28 @@
-        )
+@pytest_asyncio.fixture(scope="session", loop_scope="session")
+async def page():
+    requested = os.getenv("BROWSER", getattr(Config, "BROWSER", "chrome")).strip().lower()
+    candidates = [requested, "chrome"] if requested != "chrome" else ["chrome"]
+    async with async_playwright() as p:
+        browser = None
+        last_err = None
+        for name in candidates:
+            if cfg := BROWSER_CONFIGS.get(name):
+                try:
+                    browser = await getattr(p, cfg["type"]).launch(**cfg["kwargs"])
+                    break
+                except Exception as exc:
+                    last_err = exc
+                    continue
+        if not browser:
+            raise RuntimeError(f"No supported browser could be launched. Last error: {last_err}")
+
+        is_chromium = browser.browser_type.name == "chromium"
+        context = await browser.new_context(no_viewport=False if HEADLESS else is_chromium, viewport={"width": 1920, "height": 1080} if (HEADLESS or not is_chromium) else None)
         context.set_default_timeout(Config.DEFAULT_TIMEOUT)
-        page = await context.new_page()
-        await page.goto(Config.BASE_URL, wait_until="domcontentloaded")
-        await page.goto(Config.url(AppRoute.LOGIN), wait_until="domcontentloaded")
-        yield page
-        await page.close()
+        context.set_default_navigation_timeout(Config.NAVIGATION_TIMEOUT)
+        active_page = await context.new_page()
+        await active_page.goto(Config.url(AppRoute.LOGIN), wait_until="domcontentloaded", timeout=Config.NAVIGATION_TIMEOUT)
+        yield active_page
+        await active_page.close()
         await context.close()
         await browser.close()
 
@@ -39,6 +66,17 @@ def admin_page(page):
     return AdminPage(page)
 
 
+@pytest.fixture(scope="session")
+def job_category_page(page):
+    return JobCategoryPage(page)
+
+
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session, exitstatus):
+    if hasattr(session.config, "workerinput"):
+        return
     html_path = getattr(session.config.option, "htmlpath", None)
+    if not html_path:
+        return
+    report_uri = pathlib.Path(html_path).resolve().as_uri()
+    print(f"\n\n📊 Test Report (Ctrl/Cmd + Click to open in Chrome):\n{report_uri}\n")

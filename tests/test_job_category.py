@@ -1,6 +1,7 @@
 import pytest
-from pages.login_page import LoginPage
+
 from pages.job_category_page import JobCategoryPage
+from pages.login_page import LoginPage
 from utils.test_data import JobCategoryData, ValidationMessage
 
 

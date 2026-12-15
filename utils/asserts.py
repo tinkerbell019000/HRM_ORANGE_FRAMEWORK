@@ -1,11 +1,14 @@
 import re
-from typing import Union, Pattern
-from playwright.async_api import Page, Locator, expect
+from typing import Pattern, Union
+
+from playwright.async_api import Locator, Page, expect
+
 from config.config import Config
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
 Selector = Union[str, Locator]
+
 
 class Asserts:
     def __init__(self, page: Page, timeout: float = Config.DEFAULT_TIMEOUT):
@@ -29,7 +32,7 @@ class Asserts:
         loc = self.get_locator(selector, *args)
         await self._verify(f"Asserting not visible: {selector}", expect(loc).to_be_hidden, timeout)
 
-    async def assert_text(self,selector: Selector,expected: Union[str, Pattern[str]],*args,exact: bool = True,timeout: float = None,):
+    async def assert_text(self, selector: Selector, expected: Union[str, Pattern[str]], *args, exact: bool = True, timeout: float = None):
         loc = self.get_locator(selector, *args)
         check = expect(loc).to_have_text if exact else expect(loc).to_contain_text
         await self._verify(f"Asserting text '{expected}' in {selector}", lambda **kw: check(expected, **kw), timeout)
@@ -43,5 +46,3 @@ class Asserts:
         expected = sorted(actual, key=str.lower, reverse=is_descending)
         logger.info(f"Asserting {context} is sorted in {order} order")
         assert actual == expected, f"{context} ({order}) mismatch -> Expected: {expected}, Actual: {actual}"
-
-
