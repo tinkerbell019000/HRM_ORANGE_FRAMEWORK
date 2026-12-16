@@ -69,6 +69,10 @@ class BasePage:
     async def enter_field_by_label(self, label: str, value: str):
         await self.actions.enter_text(self.INPUT_BY_LABEL, value, label)
 
+    async def select_dropdown_option(self, label: str, option: str):
+        await self.actions.click_on_element(self.DROPDOWN_BY_LABEL, label)
+        await self.actions.click_on_element(self.DROPDOWN_OPTION, option)
+
     async def verify_field_negative(self, field_label: str, invalid_value: str, expected_error: str = ValidationMessage.REQUIRED):
         await self.enter_field_by_label(field_label, invalid_value)
         await self.click_submit()
