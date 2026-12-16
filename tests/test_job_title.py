@@ -20,7 +20,7 @@ async def reusable_job_title(job_title_page: JobTitlePage):
         yield title
     finally:
         if title:
-            await job_title_page.delete_job_title(title)
+            await job_title_page.cleanup_job_titles([title])
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ async def managed_job_title(job_title_page: JobTitlePage):
         yield state
     finally:
         if state["title"]:
-            await job_title_page.delete_job_title(state["title"])
+            await job_title_page.cleanup_job_titles([state["title"]])
 
 
 @pytest.fixture
@@ -46,7 +46,7 @@ async def managed_job_title_with_spec(job_title_page: JobTitlePage):
     finally:
         job_title_page.remove_temp_file(spec_path)
         if state["title"]:
-            await job_title_page.delete_job_title(state["title"])
+            await job_title_page.cleanup_job_titles([state["title"]])
 
 
 @pytest.fixture
@@ -59,7 +59,7 @@ async def managed_job_titles(job_title_page: JobTitlePage):
         yield created_titles
     finally:
         if created_titles:
-            await job_title_page.delete_multiple_job_titles(created_titles)
+            await job_title_page.cleanup_job_titles(created_titles)
 
 
 async def test_navigate_to_job_titles(job_title_page: JobTitlePage):
@@ -109,7 +109,7 @@ async def test_add_job_title_required_only_success(job_title_page: JobTitlePage)
         await job_title_page.verify_job_title_in_table(created_title)
     finally:
         if created_title:
-            await job_title_page.delete_job_title(created_title)
+            await job_title_page.cleanup_job_titles([created_title])
 
 
 async def test_add_job_title_all_fields_with_spec_success(job_title_page: JobTitlePage, managed_job_title_with_spec: dict):

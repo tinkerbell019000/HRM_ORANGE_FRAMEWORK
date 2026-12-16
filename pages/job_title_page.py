@@ -98,8 +98,7 @@ class JobTitlePage(BasePage):
         if new_note is not None:
             await self.enter_textarea_field(JobTitleField.NOTE, new_note)
         await self.actions.waits.wait_for_element_hidden(self.FIELD_ERROR_BY_LABEL, JobTitleField.JOB_TITLE)
-        await self.click_submit()
-        await self.asserts.assert_visible(self.TOAST_MESSAGE, ToastMessage.UPDATED)
+        await self.actions.click_and_wait_for_api(self.SUBMIT_BUTTON, ApiEndpoint.JOB_TITLES, method="PUT")
         await self.wait_for_table_page_ready()
         return target_title
 
@@ -129,42 +128,17 @@ class JobTitlePage(BasePage):
             return
         await self.actions.click_if_visible(self.BUTTON_BY_TEXT, ButtonText.CANCEL_DELETE)
         await self.navigate_to_job_titles()
-        if await self.actions.is_element_visible(self.TABLE_ROW_BY_TEXT, job_title):
-            await self.actions.click_on_element(self.ROW_ACTION_BUTTON, job_title, "first")
-            await self.click_button(ButtonText.CONFIRM_DELETE)
-            await self.asserts.assert_visible(self.TOAST_MESSAGE, ToastMessage.DELETED)
-            await self.wait_for_table_page_ready()
-
-    async def delete_job_titles(self, job_titles: list[str]):
-        if not job_titles:
-            return
-        await self.delete_multiple_job_titles(job_titles)
-
-    async def cancel_delete_multiple_job_titles(self, job_titles: list[str]):
-        if not job_titles:
-            return
-        for title in job_titles:
-            await self.actions.waits.wait_for_element_visible(self.TABLE_ROW_BY_TEXT, title)
-            await self.actions.click_on_element(self.ROW_CHECKBOX_BY_TEXT, title)
-        await self.asserts.assert_visible(self.BUTTON_BY_TEXT, ButtonText.DELETE_SELECTED)
-        await self.click_button(ButtonText.DELETE_SELECTED)
-        await self.asserts.assert_visible(self.BUTTON_BY_TEXT, ButtonText.CANCEL_DELETE)
-        await self.click_button(ButtonText.CANCEL_DELETE)
-        for title in job_titles:
-            await self.asserts.assert_visible(self.TABLE_ROW_BY_TEXT, title)
+        await self.delete_row(job_title)
 
     async def delete_multiple_job_titles(self, job_titles: list[str]):
         if not job_titles:
             return
         await self.actions.click_if_visible(self.BUTTON_BY_TEXT, ButtonText.CANCEL_DELETE)
         await self.navigate_to_job_titles()
-        for title in job_titles:
-            if await self.actions.is_element_visible(self.TABLE_ROW_BY_TEXT, title):
-                await self.actions.click_on_element(self.ROW_CHECKBOX_BY_TEXT, title)
-        if await self.actions.click_if_visible(self.BUTTON_BY_TEXT, ButtonText.DELETE_SELECTED):
-            await self.click_button(ButtonText.CONFIRM_DELETE)
-            await self.asserts.assert_visible(self.TOAST_MESSAGE, ToastMessage.DELETED)
-            await self.wait_for_table_page_ready()
+        await self.delete_rows(job_titles)
+
+    async def cleanup_job_titles(self, job_titles: list[str]):
+        await self.api_delete_by_values(ApiEndpoint.JOB_TITLES, "title", job_titles)
 
     async def verify_column_sorting(self, column_name: str, sort_order: str):
         await self.verify_sorted_column(column_name, sort_order, ApiEndpoint.JOB_TITLES)

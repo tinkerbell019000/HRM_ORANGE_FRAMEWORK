@@ -3,7 +3,7 @@ from playwright.async_api import Page
 from config.config import Config
 from utils.asserts import Asserts
 from utils.element_actions import ElementActions
-from utils.test_data import ButtonText, ValidationMessage
+from utils.test_data import ButtonText, ToastMessage, ValidationMessage
 
 
 class BasePage:
@@ -15,9 +15,13 @@ class BasePage:
         self.SECTION_HEADER = "h6:text-is('{}')"
         self.SIDE_MENU_ITEM = "aside span:text-is('{}')"
         self.BUTTON_BY_TEXT = "button:text-is('{}')"
+        self.SECTION_BUTTON = "div:has(> h6:text-is('{}')) button:text-is('{}')"
+        self.FORM_BUTTON = "form:has(label:text-is('{}')) button:text-is('{}')"
         self.SUBMIT_BUTTON = "button[type='submit']"
         self.TOAST_MESSAGE = "[aria-live='assertive'] p:has-text('{}')"
         self.INPUT_BY_LABEL = "div:has(> label:text-is('{}')) + div input"
+        self.DROPDOWN_BY_LABEL = "div:has(> label:text-is('{}')) + div > div"
+        self.DROPDOWN_OPTION = "[role='option']:has-text('{}')"
         self.FIELD_ERROR_BY_LABEL = "div:has(> label:text-is('{}')) ~ span"
         self.TABLE_BODY = "[role='table'] [role='rowgroup']:has([role='cell'])"
         self.TABLE_STATUS_TEXT = "span:has-text('{}')"
@@ -69,6 +73,10 @@ class BasePage:
     async def enter_field_by_label(self, label: str, value: str):
         await self.actions.enter_text(self.INPUT_BY_LABEL, value, label)
 
+    async def select_dropdown_option(self, label: str, option: str):
+        await self.actions.click_on_element(self.DROPDOWN_BY_LABEL, label)
+        await self.actions.click_on_element(self.DROPDOWN_OPTION, option)
+
     async def verify_field_negative(self, field_label: str, invalid_value: str, expected_error: str = ValidationMessage.REQUIRED):
         await self.enter_field_by_label(field_label, invalid_value)
         await self.click_submit()
@@ -89,6 +97,38 @@ class BasePage:
         await self.click_button(ButtonText.CANCEL_DELETE)
         await self.asserts.assert_visible(self.TABLE_ROW_BY_TEXT, row_text)
 
+    async def delete_row(self, row_text: str, wait_table: bool = True):
+        if await self.actions.is_element_visible(self.TABLE_ROW_BY_TEXT, row_text):
+            await self.actions.click_on_element(self.ROW_ACTION_BUTTON, row_text, "first")
+            await self.click_button(ButtonText.CONFIRM_DELETE)
+            await self.asserts.assert_visible(self.TOAST_MESSAGE, ToastMessage.DELETED)
+            if wait_table:
+                await self.wait_for_table_page_ready()
+
+    async def delete_rows(self, row_texts: list[str], wait_table: bool = True):
+        selected_any = False
+        for text in row_texts:
+            if await self.actions.is_element_visible(self.TABLE_ROW_BY_TEXT, text):
+                await self.actions.click_on_element(self.ROW_CHECKBOX_BY_TEXT, text)
+                selected_any = True
+        if selected_any and await self.actions.click_if_visible(self.BUTTON_BY_TEXT, ButtonText.DELETE_SELECTED):
+            await self.click_button(ButtonText.CONFIRM_DELETE)
+            await self.asserts.assert_visible(self.TOAST_MESSAGE, ToastMessage.DELETED)
+            if wait_table:
+                await self.wait_for_table_page_ready()
+
+    async def api_delete_by_values(self, api_endpoint: str, field_key: str, target_values: list[str]):
+        targets = {val for val in target_values if val}
+        if not targets:
+            return
+        res = await self.page.request.get(Config.url(f"{api_endpoint}?limit=100"))
+        if not res.ok:
+            return
+        records = (await res.json()).get("data", [])
+        ids = [r["id"] for r in records if r.get(field_key) in targets]
+        if ids:
+            await self.page.request.delete(Config.url(api_endpoint), data={"ids": ids})
+
     async def get_column_cells(self, column_name: str) -> list[str]:
         headers = [header.strip() for header in await self.actions.get_all_texts(self.COLUMN_HEADERS)]
         col_index = next(idx for idx, header in enumerate(headers) if column_name in header)
@@ -98,8 +138,7 @@ class BasePage:
 
     async def verify_sorted_column(self, column_name: str, sort_order: str, api_endpoint: str):
         await self.actions.click_on_element(self.COLUMN_SORT_TRIGGER, column_name)
-        async with self.page.expect_response(lambda res: api_endpoint in res.url and res.status == 200):
-            await self.actions.click_on_element(self.COLUMN_SORT_OPTION, column_name, sort_order)
+        await self.actions.click_and_wait_for_api(self.COLUMN_SORT_OPTION, api_endpoint, column_name, sort_order, method="GET")
         await self.wait_for_loader()
         cell_values = await self.get_column_cells(column_name)
         await self.asserts.assert_list_sorted(cell_values, sort_order, context=f"{column_name} column")

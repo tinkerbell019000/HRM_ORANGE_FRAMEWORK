@@ -9,17 +9,22 @@ class AppRoute(StrEnum):
     ADMIN_USERS = "/admin/viewSystemUsers"
     JOB_CATEGORY = "/admin/jobCategory"
     JOB_TITLES = "/admin/viewJobTitleList"
+    PAY_GRADES = "/admin/viewPayGrades"
+    PAY_GRADE_EDIT = "/admin/payGrade/"
 
 
 class ApiEndpoint(StrEnum):
     ADMIN_USERS = "/api/v2/admin/users"
     JOB_CATEGORIES = "/api/v2/admin/job-categories"
     JOB_TITLES = "/api/v2/admin/job-titles"
+    PAY_GRADES = "/api/v2/admin/pay-grades"
+    PAY_GRADE_CURRENCIES = "/currencies"
 
 
 class ButtonText(StrEnum):
     ADD = "Add"
     CANCEL = "Cancel"
+    SAVE = "Save"
     DELETE_SELECTED = "Delete Selected"
     CONFIRM_DELETE = "Yes, Delete"
     CANCEL_DELETE = "No, Cancel"
@@ -43,6 +48,9 @@ class ValidationMessage(StrEnum):
     MAX_LENGTH_100 = "Should not exceed 100 characters"
     MAX_LENGTH_400 = "Should not exceed 400 characters"
     FILE_SIZE_EXCEEDED = "Attachment Size Exceeded"
+    VALID_NUMBER = "Should be a valid number"
+    MAX_SALARY_HIGHER = "Should be higher than Minimum Salary"
+    SALARY_MAX_DIGITS = "Should be less than 1,000,000,000"
 
 
 class SortOrder(StrEnum):
@@ -111,17 +119,8 @@ class AdminValidationData:
     ERR_PASSWORD_MIN = ValidationMessage.PASSWORD_MIN
     ERR_PASSWORD_MISMATCH = ValidationMessage.PASSWORD_MISMATCH
     DROPDOWN_REQUIRED_CASES = [AdminField.USER_ROLE, AdminField.STATUS]
-    ADD_TEXT_VALIDATION_CASES = [
-        (AdminField.USERNAME, "", ValidationMessage.REQUIRED),
-        (AdminField.USERNAME, "usr", ValidationMessage.USERNAME_MIN),
-        (AdminField.PASSWORD, "123", ValidationMessage.PASSWORD_MIN),
-        (AdminField.CONFIRM_PASSWORD, "Mismatch@123", ValidationMessage.PASSWORD_MISMATCH),
-    ]
-    EDIT_TEXT_VALIDATION_CASES = [
-        (AdminField.USERNAME, "abc", ValidationMessage.USERNAME_MIN, False),
-        (AdminField.PASSWORD, "123", ValidationMessage.PASSWORD_MIN, True),
-        (AdminField.CONFIRM_PASSWORD, "WrongPass@123", ValidationMessage.PASSWORD_MISMATCH, True),
-    ]
+    ADD_TEXT_VALIDATION_CASES = [(AdminField.USERNAME, "", ValidationMessage.REQUIRED), (AdminField.USERNAME, "usr", ValidationMessage.USERNAME_MIN), (AdminField.PASSWORD, "123", ValidationMessage.PASSWORD_MIN), (AdminField.CONFIRM_PASSWORD, "Mismatch@123", ValidationMessage.PASSWORD_MISMATCH)]
+    EDIT_TEXT_VALIDATION_CASES = [(AdminField.USERNAME, "abc", ValidationMessage.USERNAME_MIN, False), (AdminField.PASSWORD, "123", ValidationMessage.PASSWORD_MIN, True), (AdminField.CONFIRM_PASSWORD, "WrongPass@123", ValidationMessage.PASSWORD_MISMATCH, True)]
 
 
 class AdminData(BaseTestData, AdminValidationData):
@@ -159,7 +158,6 @@ class JobCategoryData(BaseTestData):
     FIELD_NAME = "Name"
     ERR_ALREADY_EXISTS = ValidationMessage.ALREADY_EXISTS
     ERR_MAX_LENGTH = ValidationMessage.MAX_LENGTH_50
-
     ADD_NAME_VALIDATION_CASES = [("", ValidationMessage.REQUIRED), ("   ", ValidationMessage.REQUIRED), ("A" * 51, ValidationMessage.MAX_LENGTH_50)]
     EDIT_NAME_VALIDATION_CASES = [("", ValidationMessage.REQUIRED), ("   ", ValidationMessage.REQUIRED), ("A" * 51, ValidationMessage.MAX_LENGTH_50)]
 
@@ -180,26 +178,21 @@ class JobTitleData(BaseTestData):
     HEADER_JOB_TITLES = "Job Titles"
     ROUTE = AppRoute.JOB_TITLES
     API_ENDPOINT = ApiEndpoint.JOB_TITLES
-
     FIELD_TITLE = JobTitleField.JOB_TITLE
     FIELD_DESCRIPTION = JobTitleField.JOB_DESCRIPTION
     FIELD_SPECIFICATION = JobTitleField.JOB_SPECIFICATION
     FIELD_NOTE = JobTitleField.NOTE
-
     SPEC_ACTION_KEEP = "Keep Current"
     SPEC_ACTION_DELETE = "Delete Current"
     SPEC_ACTION_REPLACE = "Replace Current"
-
     DEFAULT_DESCRIPTION = "Automated job description for role responsibilities."
     UPDATED_DESCRIPTION = "Updated job description with revised scope."
     DEFAULT_NOTE = "Created via Playwright automation suite."
     UPDATED_NOTE = "Updated note via Playwright automation suite."
-
     ERR_ALREADY_EXISTS = ValidationMessage.ALREADY_EXISTS
     ERR_MAX_100 = ValidationMessage.MAX_LENGTH_100
     ERR_MAX_400 = ValidationMessage.MAX_LENGTH_400
     ERR_FILE_SIZE = ValidationMessage.FILE_SIZE_EXCEEDED
-
     ADD_TITLE_VALIDATION_CASES = [("", ValidationMessage.REQUIRED), ("   ", ValidationMessage.REQUIRED), ("T" * 101, ValidationMessage.MAX_LENGTH_100)]
     EDIT_TITLE_VALIDATION_CASES = [("", ValidationMessage.REQUIRED), ("   ", ValidationMessage.REQUIRED), ("T" * 101, ValidationMessage.MAX_LENGTH_100)]
     TEXTAREA_VALIDATION_CASES = [(JobTitleField.JOB_DESCRIPTION, "D" * 401, ValidationMessage.MAX_LENGTH_400), (JobTitleField.NOTE, "N" * 401, ValidationMessage.MAX_LENGTH_400)]
@@ -211,4 +204,48 @@ class JobTitleData(BaseTestData):
     @staticmethod
     def multiple_job_titles(count: int = 3) -> list[str]:
         batch = BaseTestData.generate_unique_id("BulkJob")
+        return [BaseTestData.generate_unique_id(f"{batch}_{idx}") for idx in range(1, count + 1)]
+
+
+class PayGradeField(StrEnum):
+    NAME = "Name"
+    CURRENCY = "Currency"
+    MINIMUM_SALARY = "Minimum Salary"
+    MAXIMUM_SALARY = "Maximum Salary"
+
+
+class PayGradeData(BaseTestData):
+    MENU_ADMIN = "Admin"
+    TOP_NAV_JOB = "Job"
+    SUB_MENU_PAY_GRADES = "Pay Grades"
+    HEADER_PAY_GRADES = "Pay Grades"
+    SECTION_CURRENCIES = "Currencies"
+    ROUTE = AppRoute.PAY_GRADES
+    API_ENDPOINT = ApiEndpoint.PAY_GRADES
+    FIELD_NAME = PayGradeField.NAME
+    FIELD_CURRENCY = PayGradeField.CURRENCY
+    FIELD_MIN_SALARY = PayGradeField.MINIMUM_SALARY
+    FIELD_MAX_SALARY = PayGradeField.MAXIMUM_SALARY
+    CURRENCY_USD = "USD - United States Dollar"
+    CURRENCY_USD_LABEL = "United States Dollar"
+    CURRENCY_EUR = "EUR - Euro"
+    CURRENCY_EUR_LABEL = "Euro"
+    EMPTY_SALARY = ""
+    MIN_SALARY_DEFAULT = "30000"
+    MAX_SALARY_DEFAULT = "60000"
+    MIN_SALARY_UPDATED = "45000"
+    MAX_SALARY_UPDATED = "90000"
+    MIN_SALARY_INVALID_HIGH = "70000"
+    MAX_SALARY_INVALID_LOW = "50000"
+    ADD_NAME_VALIDATION_CASES = [("", ValidationMessage.REQUIRED), ("   ", ValidationMessage.REQUIRED), ("P" * 51, ValidationMessage.MAX_LENGTH_50)]
+    EDIT_NAME_VALIDATION_CASES = [("", ValidationMessage.REQUIRED), ("   ", ValidationMessage.REQUIRED), ("P" * 51, ValidationMessage.MAX_LENGTH_50)]
+    CURRENCY_SALARY_VALIDATION_CASES = [(PayGradeField.MINIMUM_SALARY, "abc", "", ValidationMessage.VALID_NUMBER), (PayGradeField.MINIMUM_SALARY, "-500", "", ValidationMessage.VALID_NUMBER), (PayGradeField.MINIMUM_SALARY, "1000000000", "", ValidationMessage.SALARY_MAX_DIGITS), (PayGradeField.MAXIMUM_SALARY, "50000", "abc", ValidationMessage.VALID_NUMBER), (PayGradeField.MAXIMUM_SALARY, "50000", "-100", ValidationMessage.VALID_NUMBER), (PayGradeField.MAXIMUM_SALARY, "50000", "1000000000", ValidationMessage.SALARY_MAX_DIGITS), (PayGradeField.MAXIMUM_SALARY, "50000", "40000", ValidationMessage.MAX_SALARY_HIGHER), (PayGradeField.MAXIMUM_SALARY, "50000", "50000", ValidationMessage.MAX_SALARY_HIGHER)]
+
+    @staticmethod
+    def random_pay_grade_name(prefix: str = "PayGrd") -> str:
+        return BaseTestData.generate_unique_id(prefix)
+
+    @staticmethod
+    def multiple_pay_grade_names(count: int = 3) -> list[str]:
+        batch = BaseTestData.generate_unique_id("BulkGrd")
         return [BaseTestData.generate_unique_id(f"{batch}_{idx}") for idx in range(1, count + 1)]

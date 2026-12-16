@@ -1,3 +1,4 @@
+import json
 import os
 import pathlib
 
@@ -11,15 +12,12 @@ from pages.dashboard_page import DashboardPage
 from pages.job_category_page import JobCategoryPage
 from pages.job_title_page import JobTitlePage
 from pages.login_page import LoginPage
+from pages.pay_grade_page import PayGradePage
 from utils.test_data import AppRoute
 
 HEADLESS = os.getenv("HEADLESS", str(getattr(Config, "HEADLESS", False))).lower() == "true"
-BROWSER_CONFIGS = {
-    "chrome": {"type": "chromium", "kwargs": {"headless": HEADLESS, "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"]}},
-    "edge": {"type": "chromium", "kwargs": {"channel": "msedge", "headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150, "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"]}},
-    "firefox": {"type": "firefox", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}},
-    "webkit": {"type": "webkit", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}},
-}
+AUTH_STATE_PATH = pathlib.Path(".auth/admin_state.json")
+BROWSER_CONFIGS = {"chrome": {"type": "chromium", "kwargs": {"headless": HEADLESS, "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"]}}, "edge": {"type": "chromium", "kwargs": {"channel": "msedge", "headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150, "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"]}}, "firefox": {"type": "firefox", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}}, "webkit": {"type": "webkit", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}}}
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
@@ -43,6 +41,16 @@ async def page():
         is_chromium = browser.browser_type.name == "chromium"
         context = await browser.new_context(no_viewport=False if HEADLESS else is_chromium, viewport={"width": 1920, "height": 1080} if (HEADLESS or not is_chromium) else None)
         context.set_default_timeout(Config.DEFAULT_TIMEOUT)
+        context.set_default_navigation_timeout(Config.NAVIGATION_TIMEOUT)
+        if HEADLESS:
+            await context.route("**/*.{png,jpg,jpeg,gif,webp,svg,woff,woff2,ttf}", lambda route: route.abort())
+        if AUTH_STATE_PATH.exists():
+            try:
+                state = json.loads(AUTH_STATE_PATH.read_text(encoding="utf-8"))
+                if cookies := state.get("cookies"):
+                    await context.add_cookies(cookies)
+            except Exception:
+                pass
         active_page = await context.new_page()
         await active_page.goto(Config.url(AppRoute.LOGIN), wait_until="domcontentloaded")
         yield active_page
@@ -76,10 +84,17 @@ def job_title_page(page):
     return JobTitlePage(page)
 
 
+@pytest.fixture(scope="session")
+def pay_grade_page(page):
+    return PayGradePage(page)
+
+
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session, exitstatus):
     if hasattr(session.config, "workerinput"):
         return
+    if AUTH_STATE_PATH.exists():
+        AUTH_STATE_PATH.unlink(missing_ok=True)
     html_path = getattr(session.config.option, "htmlpath", None)
     if not html_path:
         return

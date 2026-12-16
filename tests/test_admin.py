@@ -20,7 +20,7 @@ async def reusable_edit_user(admin_page: AdminPage):
         yield username
     finally:
         if username:
-            await admin_page.delete_user(username)
+            await admin_page.cleanup_users([username])
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ async def managed_user(admin_page: AdminPage):
         yield user_state
     finally:
         if user_state["username"]:
-            await admin_page.delete_user(user_state["username"])
+            await admin_page.cleanup_users([user_state["username"]])
 
 
 @pytest.fixture
@@ -46,7 +46,7 @@ async def managed_users(admin_page: AdminPage):
         yield batch_prefix, created_users
     finally:
         if created_users:
-            await admin_page.delete_users(created_users, batch_prefix)
+            await admin_page.cleanup_users(created_users)
 
 
 @pytest.mark.parametrize("dropdown_label", AdminData.DROPDOWN_REQUIRED_CASES)

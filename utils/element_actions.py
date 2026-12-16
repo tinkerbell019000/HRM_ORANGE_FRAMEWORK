@@ -17,7 +17,12 @@ class ElementActions:
         self.waits = Waits(page)
 
     async def open_website(self, url: str):
-        await self.page.goto(url, wait_until="domcontentloaded")
+        try:
+            await self.page.goto(url, wait_until="domcontentloaded")
+        except Exception as exc:
+            if "interrupted by another navigation" not in str(exc):
+                logger.warning(f"Retrying navigation to {url} after: {exc}")
+                await self.page.goto(url, wait_until="domcontentloaded")
 
     async def is_element_visible(self, selector: Selector, *args) -> bool:
         return await self.find_locator(selector, *args).is_visible()
@@ -33,6 +38,13 @@ class ElementActions:
 
     async def click_on_element(self, selector: Selector, *args):
         await self.find_locator(selector, *args).click()
+
+    async def click_and_wait_for_api(self, selector: Selector, api_endpoint: str, *args, method: str = None, status: int = 200):
+        def _matches(res):
+            return api_endpoint in res.url and res.status == status and (not method or res.request.method == method)
+
+        async with self.page.expect_response(_matches):
+            await self.click_on_element(selector, *args)
 
     async def click_first_element(self, selector: Selector, *args):
         await self.find_locator(selector, *args).first.click()

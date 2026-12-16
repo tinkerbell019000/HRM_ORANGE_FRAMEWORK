@@ -1,6 +1,10 @@
+import pathlib
+
 from config.config import Config
 from pages.base_page import BasePage
 from utils.test_data import AdminData, AppRoute
+
+AUTH_STATE_PATH = pathlib.Path(".auth/admin_state.json")
 
 
 class LoginPage(BasePage):
@@ -51,6 +55,8 @@ class LoginPage(BasePage):
         if not await self.actions.is_element_visible(self.USER_DROPDOWN):
             await self.login()
             await self.verify_login_success()
+        AUTH_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        await self.page.context.storage_state(path=str(AUTH_STATE_PATH))
 
     async def ensure_logged_out(self):
         if Config.BASE_URL not in self.page.url:

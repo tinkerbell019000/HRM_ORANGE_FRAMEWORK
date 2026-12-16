@@ -6,8 +6,6 @@ class AdminPage(BasePage):
     def _init_locators(self):
         self.CHECKBOX_BY_CONTEXT = "{}:has-text('{}') input[type='checkbox'] + span"
         self.AUTOCOMPLETE_OPTION = "[role='option']:not(:has-text('Searching'))"
-        self.DROPDOWN_BY_LABEL = "div:has(> label:text-is('{}')) + div > div"
-        self.DROPDOWN_OPTION = "[role='option']:has-text('{}')"
 
     async def navigate_to_admin(self):
         await self.navigate_to_route(AppRoute.ADMIN_USERS)
@@ -24,10 +22,6 @@ class AdminPage(BasePage):
     async def enable_change_password(self):
         await self.actions.click_on_element(self.CHECKBOX_BY_CONTEXT, "label", AdminData.LABEL_YES)
         await self.actions.waits.wait_for_element_visible(self.INPUT_BY_LABEL, AdminField.CONFIRM_PASSWORD)
-
-    async def select_dropdown_option(self, label: str, option: str):
-        await self.actions.click_on_element(self.DROPDOWN_BY_LABEL, label)
-        await self.actions.click_on_element(self.DROPDOWN_OPTION, option)
 
     async def enter_text_field(self, label: str, value: str):
         await self.enter_field_by_label(label, value)
@@ -74,15 +68,13 @@ class AdminPage(BasePage):
             await self.enter_text_field(AdminField.PASSWORD, new_password)
             await self.enter_text_field(AdminField.CONFIRM_PASSWORD, new_password)
         await self.actions.waits.wait_for_element_hidden(self.FIELD_ERROR_BY_LABEL, AdminField.USERNAME)
-        await self.click_submit()
-        await self.asserts.assert_visible(self.TOAST_MESSAGE, ToastMessage.UPDATED)
+        await self.actions.click_and_wait_for_api(self.SUBMIT_BUTTON, ApiEndpoint.ADMIN_USERS, method="PUT")
         await self.wait_for_table_page_ready()
         return target_username
 
     async def search_user(self, username: str):
         await self.enter_text_field(AdminField.USERNAME, username)
-        async with self.page.expect_response(lambda res: ApiEndpoint.ADMIN_USERS in res.url and res.status == 200):
-            await self.click_submit()
+        await self.actions.click_and_wait_for_api(self.SUBMIT_BUTTON, ApiEndpoint.ADMIN_USERS, method="GET")
         await self.wait_for_loader()
 
     async def verify_user_in_table(self, username: str):
@@ -99,32 +91,10 @@ class AdminPage(BasePage):
         await self.actions.click_if_visible(self.BUTTON_BY_TEXT, ButtonText.CANCEL_DELETE)
         await self.navigate_to_admin()
         await self.search_user(username)
-        if await self.actions.is_element_visible(self.TABLE_ROW_BY_TEXT, username):
-            await self.actions.click_on_element(self.ROW_ACTION_BUTTON, username, "first")
-            await self.click_button(ButtonText.CONFIRM_DELETE)
-            await self.asserts.assert_visible(self.TOAST_MESSAGE, ToastMessage.DELETED)
-            await self.wait_for_table_page_ready()
+        await self.delete_row(username)
 
-    async def delete_users(self, usernames: list[str], batch_prefix: str = None):
-        if not usernames:
-            return
-        await self.actions.click_if_visible(self.BUTTON_BY_TEXT, ButtonText.CANCEL_DELETE)
-        await self.navigate_to_admin()
-        if batch_prefix and await self._bulk_delete_by_prefix(batch_prefix):
-            return
-        for username in usernames:
-            await self.delete_user(username)
-
-    async def _bulk_delete_by_prefix(self, batch_prefix: str) -> bool:
-        await self.search_user(batch_prefix)
-        if not await self.actions.click_if_visible(self.CHECKBOX_BY_CONTEXT, "[role='columnheader']", ""):
-            return False
-        if not await self.actions.click_if_visible(self.BUTTON_BY_TEXT, ButtonText.DELETE_SELECTED):
-            return False
-        await self.click_button(ButtonText.CONFIRM_DELETE)
-        await self.asserts.assert_visible(self.TOAST_MESSAGE, ToastMessage.DELETED)
-        await self.wait_for_table_page_ready()
-        return True
+    async def cleanup_users(self, usernames: list[str]):
+        await self.api_delete_by_values(ApiEndpoint.ADMIN_USERS, "userName", usernames)
 
     async def verify_column_sorting(self, column_name: str, sort_order: str):
         await self.verify_sorted_column(column_name, sort_order, ApiEndpoint.ADMIN_USERS)

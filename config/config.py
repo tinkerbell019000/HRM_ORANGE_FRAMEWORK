@@ -1,6 +1,5 @@
 import os
 
-
 class Config:
     BASE_URL = os.getenv("BASE_URL", "https://opensource-demo.orangehrmlive.com/web/index.php")
     DEFAULT_TIMEOUT = int(os.getenv("DEFAULT_TIMEOUT", "20000"))

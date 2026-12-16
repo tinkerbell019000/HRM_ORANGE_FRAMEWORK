@@ -20,7 +20,7 @@ async def reusable_category(job_category_page: JobCategoryPage):
         yield category_name
     finally:
         if category_name:
-            await job_category_page.delete_job_category(category_name)
+            await job_category_page.cleanup_job_categories([category_name])
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ async def managed_category(job_category_page: JobCategoryPage):
         yield category_state
     finally:
         if category_state["name"]:
-            await job_category_page.delete_job_category(category_state["name"])
+            await job_category_page.cleanup_job_categories([category_state["name"]])
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ async def managed_categories(job_category_page: JobCategoryPage):
         yield created_categories
     finally:
         if created_categories:
-            await job_category_page.delete_multiple_job_categories(created_categories)
+            await job_category_page.cleanup_job_categories(created_categories)
 
 
 async def test_navigate_to_job_categories(job_category_page: JobCategoryPage):

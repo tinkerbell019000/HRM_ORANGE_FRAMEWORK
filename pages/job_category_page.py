@@ -1,6 +1,6 @@
 from pages.base_page import BasePage
 from utils.logger import get_logger
-from utils.test_data import AppRoute, ButtonText, JobCategoryData, ToastMessage, ValidationMessage
+from utils.test_data import ApiEndpoint, AppRoute, ButtonText, JobCategoryData, ToastMessage, ValidationMessage
 
 logger = get_logger(__name__)
 
@@ -60,25 +60,14 @@ class JobCategoryPage(BasePage):
             return
         await self.actions.click_if_visible(self.BUTTON_BY_TEXT, ButtonText.CANCEL_DELETE)
         await self.navigate_to_job_categories()
-        if await self.actions.is_element_visible(self.TABLE_ROW_BY_TEXT, category_name):
-            logger.info(f"Deleting job category: {category_name}")
-            await self.actions.click_on_element(self.ROW_ACTION_BUTTON, category_name, "first")
-            await self.click_button(ButtonText.CONFIRM_DELETE)
-            await self.asserts.assert_visible(self.TOAST_MESSAGE, ToastMessage.DELETED)
-            await self.wait_for_table_page_ready()
+        await self.delete_row(category_name)
 
     async def delete_multiple_job_categories(self, category_names: list[str]):
         if not category_names:
             return
         await self.actions.click_if_visible(self.BUTTON_BY_TEXT, ButtonText.CANCEL_DELETE)
         await self.navigate_to_job_categories()
-        selected_any = False
-        for name in category_names:
-            if await self.actions.is_element_visible(self.TABLE_ROW_BY_TEXT, name):
-                await self.actions.click_on_element(self.ROW_CHECKBOX_BY_TEXT, name)
-                selected_any = True
-        if selected_any and await self.actions.click_if_visible(self.BUTTON_BY_TEXT, ButtonText.DELETE_SELECTED):
-            logger.info(f"Bulk deleting job categories: {category_names}")
-            await self.click_button(ButtonText.CONFIRM_DELETE)
-            await self.asserts.assert_visible(self.TOAST_MESSAGE, ToastMessage.DELETED)
-            await self.wait_for_table_page_ready()
+        await self.delete_rows(category_names)
+
+    async def cleanup_job_categories(self, category_names: list[str]):
+        await self.api_delete_by_values(ApiEndpoint.JOB_CATEGORIES, "name", category_names)
