@@ -59,6 +59,13 @@ class AdminField(StrEnum):
     CONFIRM_PASSWORD = "Confirm Password"
 
 
+class JobTitleField(StrEnum):
+    JOB_TITLE = "Job Title"
+    JOB_DESCRIPTION = "Job Description"
+    JOB_SPECIFICATION = "Job Specification"
+    NOTE = "Note"
+
+
 class UserRole(StrEnum):
     ESS = "ESS"
     ADMIN = "Admin"
@@ -163,4 +170,45 @@ class JobCategoryData(BaseTestData):
     @staticmethod
     def multiple_category_names(count: int = 3) -> list[str]:
         batch = BaseTestData.generate_unique_id("BulkCat")
+        return [BaseTestData.generate_unique_id(f"{batch}_{idx}") for idx in range(1, count + 1)]
+
+
+class JobTitleData(BaseTestData):
+    MENU_ADMIN = "Admin"
+    TOP_NAV_JOB = "Job"
+    SUB_MENU_JOB_TITLES = "Job Titles"
+    HEADER_JOB_TITLES = "Job Titles"
+    ROUTE = AppRoute.JOB_TITLES
+    API_ENDPOINT = ApiEndpoint.JOB_TITLES
+
+    FIELD_TITLE = JobTitleField.JOB_TITLE
+    FIELD_DESCRIPTION = JobTitleField.JOB_DESCRIPTION
+    FIELD_SPECIFICATION = JobTitleField.JOB_SPECIFICATION
+    FIELD_NOTE = JobTitleField.NOTE
+
+    SPEC_ACTION_KEEP = "Keep Current"
+    SPEC_ACTION_DELETE = "Delete Current"
+    SPEC_ACTION_REPLACE = "Replace Current"
+
+    DEFAULT_DESCRIPTION = "Automated job description for role responsibilities."
+    UPDATED_DESCRIPTION = "Updated job description with revised scope."
+    DEFAULT_NOTE = "Created via Playwright automation suite."
+    UPDATED_NOTE = "Updated note via Playwright automation suite."
+
+    ERR_ALREADY_EXISTS = ValidationMessage.ALREADY_EXISTS
+    ERR_MAX_100 = ValidationMessage.MAX_LENGTH_100
+    ERR_MAX_400 = ValidationMessage.MAX_LENGTH_400
+    ERR_FILE_SIZE = ValidationMessage.FILE_SIZE_EXCEEDED
+
+    ADD_TITLE_VALIDATION_CASES = [("", ValidationMessage.REQUIRED), ("   ", ValidationMessage.REQUIRED), ("T" * 101, ValidationMessage.MAX_LENGTH_100)]
+    EDIT_TITLE_VALIDATION_CASES = [("", ValidationMessage.REQUIRED), ("   ", ValidationMessage.REQUIRED), ("T" * 101, ValidationMessage.MAX_LENGTH_100)]
+    TEXTAREA_VALIDATION_CASES = [(JobTitleField.JOB_DESCRIPTION, "D" * 401, ValidationMessage.MAX_LENGTH_400), (JobTitleField.NOTE, "N" * 401, ValidationMessage.MAX_LENGTH_400)]
+
+    @staticmethod
+    def random_job_title(prefix: str = "QAEng") -> str:
+        return BaseTestData.generate_unique_id(prefix)
+
+    @staticmethod
+    def multiple_job_titles(count: int = 3) -> list[str]:
+        batch = BaseTestData.generate_unique_id("BulkJob")
         return [BaseTestData.generate_unique_id(f"{batch}_{idx}") for idx in range(1, count + 1)]

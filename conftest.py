@@ -9,10 +9,11 @@ from config.config import Config
 from pages.admin_page import AdminPage
 from pages.dashboard_page import DashboardPage
 from pages.job_category_page import JobCategoryPage
+from pages.job_title_page import JobTitlePage
 from pages.login_page import LoginPage
 from utils.test_data import AppRoute
 
-HEADLESS = os.getenv("HEADLESS", str(getattr(Config, "HEADLESS", True))).strip().lower() == "true"
+HEADLESS = os.getenv("HEADLESS", str(getattr(Config, "HEADLESS", False))).lower() == "true"
 BROWSER_CONFIGS = {
     "chrome": {"type": "chromium", "kwargs": {"headless": HEADLESS, "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"]}},
     "edge": {"type": "chromium", "kwargs": {"channel": "msedge", "headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150, "args": ["--no-sandbox", "--disable-dev-shm-usage", "--start-maximized"]}},
@@ -23,7 +24,7 @@ BROWSER_CONFIGS = {
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
 async def page():
-    requested = os.getenv("BROWSER", getattr(Config, "BROWSER", "chrome")).strip().lower()
+    requested = os.getenv("BROWSER", getattr(Config, "BROWSER", "chrome")).lower()
     candidates = [requested, "chrome"] if requested != "chrome" else ["chrome"]
     async with async_playwright() as p:
         browser = None
@@ -42,9 +43,8 @@ async def page():
         is_chromium = browser.browser_type.name == "chromium"
         context = await browser.new_context(no_viewport=False if HEADLESS else is_chromium, viewport={"width": 1920, "height": 1080} if (HEADLESS or not is_chromium) else None)
         context.set_default_timeout(Config.DEFAULT_TIMEOUT)
-        context.set_default_navigation_timeout(Config.NAVIGATION_TIMEOUT)
         active_page = await context.new_page()
-        await active_page.goto(Config.url(AppRoute.LOGIN), wait_until="domcontentloaded", timeout=Config.NAVIGATION_TIMEOUT)
+        await active_page.goto(Config.url(AppRoute.LOGIN), wait_until="domcontentloaded")
         yield active_page
         await active_page.close()
         await context.close()
@@ -69,6 +69,11 @@ def admin_page(page):
 @pytest.fixture(scope="session")
 def job_category_page(page):
     return JobCategoryPage(page)
+
+
+@pytest.fixture(scope="session")
+def job_title_page(page):
+    return JobTitlePage(page)
 
 
 @pytest.hookimpl(trylast=True)
