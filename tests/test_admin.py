@@ -101,5 +101,5 @@ async def test_username_column_sorting(admin_page: AdminPage, managed_users: lis
     await admin_page.verify_sorted_column(AdminField.USERNAME, sort_order, ApiEndpoint.ADMIN_USERS)
 
 
-async def test_admin_menu_redirection(admin_page: AdminPage):
-    await admin_page.verify_link_navigation(admin_page.SIDE_MENU_ITEM, AppRoute.ADMIN_USERS, AdminData.HEADER_ADMIN, AdminData.MENU_ADMIN)
+async def test_all_module_routes_health(admin_page: AdminPage):
+    await admin_page.verify_routes_status(*AppRoute)

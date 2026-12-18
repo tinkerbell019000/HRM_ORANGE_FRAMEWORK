@@ -1,16 +1,18 @@
+import asyncio
+
 from playwright.async_api import Page
 
 from config.config import Config
 from utils.asserts import Asserts
 from utils.element_actions import ElementActions
-from utils.test_data import AppRoute, ButtonText, DashboardData, ToastMessage, ValidationMessage
-from utils.waits import Selector
+from utils.test_data import AppRoute, ButtonText, HttpStatus, ToastMessage, ValidationMessage
 
 
 class BasePage:
     DASHBOARD_HEADER = "header h6:not(h6 + h6)"
     SIDE_MENU_ITEM = "aside span:text-is('{}')"
     BUTTON_BY_TEXT = "button:text-is('{}')"
+    PAGE_LINKS = "a[href]"
     SUBMIT_BUTTON = "button[type='submit']"
     TOAST_MESSAGE = "[aria-live='assertive'] p:has-text('{}')"
     INPUT_BY_LABEL = "div:has(> label:text-is('{}')) + div input"
@@ -48,15 +50,12 @@ class BasePage:
     async def click_side_menu(self, menu_name: str):
         await self.actions.click_on_element(self.SIDE_MENU_ITEM, menu_name)
 
-    async def verify_link_navigation(self, selector: Selector, expected_route: str, expected_header: str, *args, has_table: bool = True, fallback_menu: str = DashboardData.MENU_DASHBOARD):
-        if expected_route in self.page.url:
-            await self.click_side_menu(fallback_menu)
-            await self.asserts.assert_url(AppRoute.DASHBOARD, exact=False)
-        await self.actions.click_on_element(selector, *args)
-        await self.asserts.assert_url(expected_route, exact=False)
-        await self.asserts.assert_text(self.DASHBOARD_HEADER, expected_header)
-        if has_table:
-            await self.wait_for_loader()
+    async def verify_routes_status(self, *routes: str, max_status: int = HttpStatus.BAD_REQUEST):
+        targets = list(dict.fromkeys(routes))
+        urls = [route if route.startswith("http") else Config.url(route) for route in targets]
+        responses = await asyncio.gather(*(self.page.request.get(url) for url in urls))
+        broken = [f"{route} -> {res.status} ({res.url})" for route, res in zip(targets, responses) if res.status >= max_status or (route != AppRoute.LOGIN and AppRoute.LOGIN in res.url)]
+        assert not broken, f"Broken or unauthorized routes detected: {broken}"
 
     async def click_button(self, button_text: str):
         await self.actions.click_on_element(self.BUTTON_BY_TEXT, button_text)

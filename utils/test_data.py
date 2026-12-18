@@ -1,12 +1,32 @@
 import random
 import string
-from enum import StrEnum
+from enum import IntEnum, StrEnum
+
+
+class HttpStatus(IntEnum):
+    OK = 200
+    CREATED = 201
+    NO_CONTENT = 204
+    BAD_REQUEST = 400
+    UNAUTHORIZED = 401
+    FORBIDDEN = 403
+    NOT_FOUND = 404
+    SERVER_ERROR = 500
 
 
 class AppRoute(StrEnum):
     LOGIN = "/auth/login"
     DASHBOARD = "/dashboard/index"
     ADMIN_USERS = "/admin/viewSystemUsers"
+    PIM_EMPLOYEES = "/pim/viewEmployeeList"
+    LEAVE_LIST = "/leave/viewLeaveList"
+    TIME_TIMESHEETS = "/time/viewEmployeeTimesheet"
+    RECRUITMENT_CANDIDATES = "/recruitment/viewCandidates"
+    MY_INFO = "/pim/viewMyDetails"
+    PERFORMANCE_REVIEWS = "/performance/searchEvaluatePerformanceReview"
+    DIRECTORY = "/directory/viewDirectory"
+    CLAIM_REQUESTS = "/claim/viewAssignClaim"
+    BUZZ = "/buzz/viewBuzz"
 
 
 class ApiEndpoint(StrEnum):
