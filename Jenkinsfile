@@ -8,7 +8,7 @@ pipeline {
     }
 
     environment {
-        BASE_URL = 'https://orangehrmlive.com'
+        BASE_URL = 'https://opensource-demo.orangehrmlive.com/web/index.php'
         HEADLESS = 'true'
         BROWSER = 'chrome'
         PYTHONUNBUFFERED = '1'

@@ -5,20 +5,19 @@ from playwright.async_api import Locator, Page, expect
 
 from config.config import Config
 from utils.logger import get_logger
+from utils.waits import Selector, Waits
 
 logger = get_logger(__name__)
-Selector = Union[str, Locator]
 
 
 class Asserts:
     def __init__(self, page: Page, timeout: float = Config.DEFAULT_TIMEOUT):
         self.page = page
         self.timeout = timeout
+        self.waits = Waits(page, timeout)
 
     def get_locator(self, selector: Selector, *args) -> Locator:
-        if isinstance(selector, str):
-            return self.page.locator(selector.format(*args) if args else selector)
-        return selector
+        return self.waits.to_locator(selector, *args)
 
     async def _verify(self, action_desc: str, assertion, timeout: float = None):
         logger.info(action_desc)
@@ -41,7 +40,8 @@ class Asserts:
         target = expected if exact else re.compile(f".*{re.escape(str(expected))}.*")
         await self._verify(f"Asserting URL matches '{expected}'", lambda **kw: expect(self.page).to_have_url(target, **kw), timeout)
 
-    async def assert_list_sorted(self, actual: list[str], order: str, context: str = "List"):
+    @staticmethod
+    async def assert_list_sorted(actual: list[str], order: str, context: str = "List"):
         is_descending = order.lower() == "descending"
         expected = sorted(actual, key=str.lower, reverse=is_descending)
         logger.info(f"Asserting {context} is sorted in {order} order")
