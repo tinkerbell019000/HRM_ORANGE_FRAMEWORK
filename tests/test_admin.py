@@ -2,118 +2,104 @@ import pytest
 
 from pages.admin_page import AdminPage
 from pages.login_page import LoginPage
-from utils.test_data import AdminData, AdminField, ValidationMessage
+from utils.test_data import AdminData, AdminField, ApiEndpoint, AppRoute, ManagedRecord, ValidationMessage
 
 
-@pytest.fixture(scope="module", autouse=True)
-async def ensure_admin_logged_in(login_page: LoginPage, admin_page: AdminPage):
+@pytest.fixture(autouse=True)
+async def ensure_admin_ready(login_page: LoginPage, admin_page: AdminPage):
     await login_page.ensure_logged_in()
-    await admin_page.navigate_to_admin()
+    await admin_page.navigate_to_route(AppRoute.ADMIN_USERS)
 
 
 @pytest.fixture(scope="module")
-async def reusable_edit_user(admin_page: AdminPage):
+async def reusable_edit_user(login_page: LoginPage, admin_page: AdminPage):
     username = None
     try:
-        await admin_page.navigate_to_admin()
-        username = await admin_page.create_user()
+        await login_page.ensure_logged_in()
+        username = await admin_page.create_user_via_api()
         yield username
     finally:
-        if username:
-            await admin_page.delete_user(username)
+        await admin_page.delete_via_api(ApiEndpoint.ADMIN_USERS, "userName", username)
 
 
 @pytest.fixture
 async def managed_user(admin_page: AdminPage):
-    user_state = {"username": None}
+    user = ManagedRecord()
     try:
-        await admin_page.navigate_to_admin()
-        user_state["username"] = await admin_page.create_user()
-        yield user_state
+        user.rename(await admin_page.create_user_via_api())
+        yield user
     finally:
-        if user_state["username"]:
-            await admin_page.delete_user(user_state["username"])
+        await admin_page.delete_via_api(ApiEndpoint.ADMIN_USERS, "userName", user.name)
 
 
 @pytest.fixture
 async def managed_users(admin_page: AdminPage):
-    batch_prefix, usernames = AdminData.sorting_usernames()
     created_users = []
     try:
-        await admin_page.navigate_to_admin()
-        for username in usernames:
-            created_users.append(await admin_page.create_user(username=username))
-        yield batch_prefix, created_users
+        for username in AdminData.sorting_usernames():
+            created_users.append(await admin_page.create_user_via_api(username=username))
+        yield created_users
     finally:
-        if created_users:
-            await admin_page.delete_users(created_users, batch_prefix)
+        await admin_page.delete_via_api(ApiEndpoint.ADMIN_USERS, "userName", *created_users)
 
 
 @pytest.mark.parametrize("dropdown_label", AdminData.DROPDOWN_REQUIRED_CASES)
 async def test_add_user_dropdown_required_validation(admin_page: AdminPage, dropdown_label: str):
-    await admin_page.navigate_to_admin()
-    await admin_page.open_add_user_form()
-    await admin_page.verify_dropdown_negative(dropdown_label, ValidationMessage.REQUIRED)
-    await admin_page.click_cancel()
+    await admin_page.verify_user_form_negative(dropdown_label)
 
 
 @pytest.mark.parametrize("field_label, invalid_value, expected_error", AdminData.ADD_TEXT_VALIDATION_CASES)
 async def test_add_user_text_field_validation(admin_page: AdminPage, field_label: str, invalid_value: str, expected_error: str):
-    await admin_page.navigate_to_admin()
-    await admin_page.open_add_user_form()
-    if field_label == AdminField.CONFIRM_PASSWORD:
-        await admin_page.enter_text_field(AdminField.PASSWORD, AdminData.VALID_PASSWORD)
-    await admin_page.verify_text_field_negative(field_label, invalid_value, expected_error)
-    await admin_page.click_cancel()
+    await admin_page.verify_user_form_negative(field_label, invalid_value, expected_error)
+
+
+async def test_add_user_duplicate_username_validation(admin_page: AdminPage, reusable_edit_user: str):
+    await admin_page.verify_user_form_negative(AdminField.USERNAME, reusable_edit_user, ValidationMessage.ALREADY_EXISTS)
 
 
 async def test_add_user_invalid_employee_name_validation(admin_page: AdminPage):
-    await admin_page.navigate_to_admin()
-    await admin_page.open_add_user_form()
-    await admin_page.verify_employee_autocomplete_negative()
-    await admin_page.click_cancel()
+    await admin_page.verify_user_form_negative(AdminField.EMPLOYEE_NAME, AdminData.INVALID_EMPLOYEE, ValidationMessage.INVALID)
 
 
-async def test_add_user_success(admin_page: AdminPage, managed_user: dict):
-    await admin_page.verify_user_in_table(managed_user["username"])
+async def test_add_user_success(admin_page: AdminPage):
+    created_username = None
+    try:
+        created_username = await admin_page.create_user()
+        await admin_page.verify_row_visible(created_username, pre_action=admin_page.search_user)
+    finally:
+        await admin_page.delete_via_api(ApiEndpoint.ADMIN_USERS, "userName", created_username)
 
 
 @pytest.mark.parametrize("dropdown_label", AdminData.DROPDOWN_REQUIRED_CASES)
 async def test_edit_user_dropdown_required_validation(admin_page: AdminPage, reusable_edit_user: str, dropdown_label: str):
-    await admin_page.navigate_to_admin()
-    await admin_page.open_edit_user_form(reusable_edit_user)
-    await admin_page.verify_dropdown_negative(dropdown_label, ValidationMessage.REQUIRED)
-    await admin_page.click_cancel()
+    await admin_page.verify_user_form_negative(dropdown_label, username=reusable_edit_user)
 
 
 @pytest.mark.parametrize("field_label, invalid_value, expected_error, requires_password_toggle", AdminData.EDIT_TEXT_VALIDATION_CASES)
 async def test_edit_user_text_field_validation(admin_page: AdminPage, reusable_edit_user: str, field_label: str, invalid_value: str, expected_error: str, requires_password_toggle: bool):
-    await admin_page.navigate_to_admin()
-    await admin_page.open_edit_user_form(reusable_edit_user)
-    if requires_password_toggle:
-        await admin_page.enable_change_password()
-    if field_label == AdminField.CONFIRM_PASSWORD:
-        await admin_page.enter_text_field(AdminField.PASSWORD, AdminData.VALID_PASSWORD)
-    await admin_page.verify_text_field_negative(field_label, invalid_value, expected_error)
-    await admin_page.click_cancel()
+    await admin_page.verify_user_form_negative(field_label, invalid_value, expected_error, username=reusable_edit_user, enable_toggle=requires_password_toggle)
 
 
-async def test_edit_user_success(admin_page: AdminPage, managed_user: dict):
-    updated_username = await admin_page.update_user(current_username=managed_user["username"])
-    managed_user["username"] = updated_username
-    await admin_page.verify_user_in_table(updated_username)
+async def test_edit_user_duplicate_username_validation(admin_page: AdminPage, reusable_edit_user: str, managed_user: ManagedRecord):
+    await admin_page.verify_user_form_negative(AdminField.USERNAME, reusable_edit_user, ValidationMessage.ALREADY_EXISTS, username=managed_user.name)
 
 
-async def test_delete_user_cancel(admin_page: AdminPage, managed_user: dict):
-    await admin_page.cancel_delete_user(managed_user["username"])
+async def test_edit_user_success(admin_page: AdminPage, managed_user: ManagedRecord):
+    await admin_page.edit_and_verify_user(managed_user)
 
 
-async def test_delete_user_success(admin_page: AdminPage, managed_user: dict):
-    await admin_page.delete_user(managed_user["username"])
+async def test_delete_user_cancel(admin_page: AdminPage, managed_user: ManagedRecord):
+    await admin_page.cancel_delete_row(managed_user.name, pre_action=admin_page.search_user)
+
+
+async def test_delete_user_success(admin_page: AdminPage, managed_user: ManagedRecord):
+    await admin_page.delete_users(managed_user)
 
 
 @pytest.mark.parametrize("sort_order", AdminData.SORT_ORDERS)
-async def test_username_column_sorting(admin_page: AdminPage, managed_users: tuple[str, list[str]], sort_order: str):
-    batch_prefix, _ = managed_users
-    await admin_page.search_user(batch_prefix)
-    await admin_page.verify_column_sorting(AdminField.USERNAME, sort_order)
+async def test_username_column_sorting(admin_page: AdminPage, managed_users: list[str], sort_order: str):
+    await admin_page.verify_sorted_column(AdminField.USERNAME, sort_order, ApiEndpoint.ADMIN_USERS)
+
+
+async def test_all_module_routes_health(admin_page: AdminPage):
+    await admin_page.verify_routes_status(*AppRoute)

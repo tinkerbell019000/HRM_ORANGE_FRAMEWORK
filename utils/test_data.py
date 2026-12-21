@@ -1,20 +1,37 @@
 import random
 import string
-from enum import StrEnum
+from enum import IntEnum, StrEnum
+
+
+class HttpStatus(IntEnum):
+    OK = 200
+    CREATED = 201
+    NO_CONTENT = 204
+    BAD_REQUEST = 400
+    UNAUTHORIZED = 401
+    FORBIDDEN = 403
+    NOT_FOUND = 404
+    SERVER_ERROR = 500
 
 
 class AppRoute(StrEnum):
     LOGIN = "/auth/login"
     DASHBOARD = "/dashboard/index"
     ADMIN_USERS = "/admin/viewSystemUsers"
-    JOB_CATEGORY = "/admin/jobCategory"
-    JOB_TITLES = "/admin/viewJobTitleList"
+    PIM_EMPLOYEES = "/pim/viewEmployeeList"
+    LEAVE_LIST = "/leave/viewLeaveList"
+    TIME_TIMESHEETS = "/time/viewEmployeeTimesheet"
+    RECRUITMENT_CANDIDATES = "/recruitment/viewCandidates"
+    MY_INFO = "/pim/viewMyDetails"
+    PERFORMANCE_REVIEWS = "/performance/searchEvaluatePerformanceReview"
+    DIRECTORY = "/directory/viewDirectory"
+    CLAIM_REQUESTS = "/claim/viewAssignClaim"
+    BUZZ = "/buzz/viewBuzz"
 
 
 class ApiEndpoint(StrEnum):
     ADMIN_USERS = "/api/v2/admin/users"
-    JOB_CATEGORIES = "/api/v2/admin/job-categories"
-    JOB_TITLES = "/api/v2/admin/job-titles"
+    PIM_EMPLOYEES = "/api/v2/pim/employees"
 
 
 class ButtonText(StrEnum):
@@ -34,15 +51,13 @@ class ToastMessage(StrEnum):
 
 class ValidationMessage(StrEnum):
     REQUIRED = "Required"
-    INVALID = "Invalid"
-    USERNAME_MIN = "Should be at least 5 characters"
-    PASSWORD_MIN = "Should have at least 7 characters"
-    PASSWORD_MISMATCH = "Passwords do not match"
     ALREADY_EXISTS = "Already exists"
-    MAX_LENGTH_50 = "Should not exceed 50 characters"
-    MAX_LENGTH_100 = "Should not exceed 100 characters"
-    MAX_LENGTH_400 = "Should not exceed 400 characters"
-    FILE_SIZE_EXCEEDED = "Attachment Size Exceeded"
+    INVALID = "Invalid"
+    MIN_LENGTH_5 = "Should be at least 5 characters"
+    MIN_LENGTH_7 = "Should have at least 7 characters"
+    MAX_LENGTH = "Should not exceed {} characters"
+    PASSWORD_NO_NUMBER = "Your password must contain minimum 1 number"
+    PASSWORDS_DO_NOT_MATCH = "Passwords do not match"
 
 
 class SortOrder(StrEnum):
@@ -70,20 +85,7 @@ class UserStatus(StrEnum):
 
 
 class BaseTestData:
-    LOGIN_ROUTE = AppRoute.LOGIN
-    DASHBOARD_ROUTE = AppRoute.DASHBOARD
-    BTN_ADD = ButtonText.ADD
-    BTN_CANCEL = ButtonText.CANCEL
-    BTN_DELETE_SELECTED = ButtonText.DELETE_SELECTED
-    BTN_CONFIRM_DELETE = ButtonText.CONFIRM_DELETE
-    BTN_CANCEL_DELETE = ButtonText.CANCEL_DELETE
     LABEL_YES = "Yes"
-    ERR_REQUIRED = ValidationMessage.REQUIRED
-    ERR_INVALID = ValidationMessage.INVALID
-    MSG_SAVED = ToastMessage.SAVED
-    MSG_UPDATED = ToastMessage.UPDATED
-    MSG_DELETED = ToastMessage.DELETED
-    MSG_NO_RECORDS = ToastMessage.NO_RECORDS
     SORT_ORDERS = [SortOrder.ASCENDING, SortOrder.DESCENDING]
 
     @classmethod
@@ -93,36 +95,14 @@ class BaseTestData:
         return f"{prefix}_{suffix}"
 
 
-class AdminValidationData:
-    FIELD_USER_ROLE = AdminField.USER_ROLE
-    FIELD_EMPLOYEE_NAME = AdminField.EMPLOYEE_NAME
-    FIELD_STATUS = AdminField.STATUS
-    FIELD_USERNAME = AdminField.USERNAME
-    FIELD_PASSWORD = AdminField.PASSWORD
-    FIELD_CONFIRM_PASSWORD = AdminField.CONFIRM_PASSWORD
-    ERR_USERNAME_MIN = ValidationMessage.USERNAME_MIN
-    ERR_PASSWORD_MIN = ValidationMessage.PASSWORD_MIN
-    ERR_PASSWORD_MISMATCH = ValidationMessage.PASSWORD_MISMATCH
-    DROPDOWN_REQUIRED_CASES = [AdminField.USER_ROLE, AdminField.STATUS]
-    ADD_TEXT_VALIDATION_CASES = [
-        (AdminField.USERNAME, "", ValidationMessage.REQUIRED),
-        (AdminField.USERNAME, "usr", ValidationMessage.USERNAME_MIN),
-        (AdminField.PASSWORD, "123", ValidationMessage.PASSWORD_MIN),
-        (AdminField.CONFIRM_PASSWORD, "Mismatch@123", ValidationMessage.PASSWORD_MISMATCH),
-    ]
-    EDIT_TEXT_VALIDATION_CASES = [
-        (AdminField.USERNAME, "abc", ValidationMessage.USERNAME_MIN, False),
-        (AdminField.PASSWORD, "123", ValidationMessage.PASSWORD_MIN, True),
-        (AdminField.CONFIRM_PASSWORD, "WrongPass@123", ValidationMessage.PASSWORD_MISMATCH, True),
-    ]
+class DashboardData(BaseTestData):
+    MENU_DASHBOARD = "Dashboard"
+    HEADER_DASHBOARD = "Dashboard"
 
 
-class AdminData(BaseTestData, AdminValidationData):
+class AdminData(BaseTestData):
     MENU_ADMIN = "Admin"
     HEADER_ADMIN = "Admin"
-    USERS_ROUTE = AppRoute.ADMIN_USERS
-    USERS_API_ENDPOINT = ApiEndpoint.ADMIN_USERS
-    COL_USERNAME = AdminField.USERNAME
     DEFAULT_ROLE = UserRole.ESS
     UPDATED_ROLE = UserRole.ADMIN
     DEFAULT_STATUS = UserStatus.ENABLED
@@ -131,36 +111,26 @@ class AdminData(BaseTestData, AdminValidationData):
     INVALID_EMPLOYEE = "InvalidEmployeeXYZ"
     VALID_PASSWORD = "TestUser@123"
     UPDATED_PASSWORD = "UpdatedUser@123"
+    DROPDOWN_REQUIRED_CASES = [AdminField.USER_ROLE, AdminField.STATUS]
+    ADD_TEXT_VALIDATION_CASES = [(AdminField.USERNAME, "", ValidationMessage.REQUIRED), (AdminField.USERNAME, "   ", ValidationMessage.REQUIRED), (AdminField.USERNAME, "usr", ValidationMessage.MIN_LENGTH_5), (AdminField.USERNAME, "u" * 41, ValidationMessage.MAX_LENGTH.format(40)), (AdminField.PASSWORD, "", ValidationMessage.REQUIRED), (AdminField.PASSWORD, "123", ValidationMessage.MIN_LENGTH_7), (AdminField.PASSWORD, "PasswordOnly", ValidationMessage.PASSWORD_NO_NUMBER), (AdminField.PASSWORD, "P1" + "a" * 63, ValidationMessage.MAX_LENGTH.format(64)), (AdminField.CONFIRM_PASSWORD, "", ValidationMessage.PASSWORDS_DO_NOT_MATCH), (AdminField.CONFIRM_PASSWORD, "Mismatch@123", ValidationMessage.PASSWORDS_DO_NOT_MATCH)]
+    EDIT_TEXT_VALIDATION_CASES = [(AdminField.USERNAME, "", ValidationMessage.REQUIRED, False), (AdminField.USERNAME, "abc", ValidationMessage.MIN_LENGTH_5, False), (AdminField.PASSWORD, "", ValidationMessage.REQUIRED, True), (AdminField.PASSWORD, "123", ValidationMessage.MIN_LENGTH_7, True), (AdminField.CONFIRM_PASSWORD, "WrongPass@123", ValidationMessage.PASSWORDS_DO_NOT_MATCH, True)]
 
-    @staticmethod
-    def random_username(prefix: str = "usr") -> str:
-        return BaseTestData.generate_unique_id(prefix)
+    @classmethod
+    def resolve_username(cls, prefix: str = "usr", username: str | None = None) -> str:
+        return username or cls.generate_unique_id(prefix)
 
-    @staticmethod
-    def sorting_usernames(count: int = 3) -> tuple[str, list[str]]:
-        batch = AdminData.random_username("srt")
-        return batch, [AdminData.random_username(f"{batch}_{idx}") for idx in range(1, count + 1)]
+    @classmethod
+    def sorting_usernames(cls, count: int = 3) -> list[str]:
+        return [cls.generate_unique_id(f"srt_{idx}") for idx in range(1, count + 1)]
 
 
-class JobCategoryData(BaseTestData):
-    MENU_ADMIN = "Admin"
-    TOP_NAV_JOB = "Job"
-    SUB_MENU_JOB_CATEGORIES = "Job Categories"
-    HEADER_JOB_CATEGORIES = "Job Categories"
-    ROUTE = AppRoute.JOB_CATEGORY
-    API_ENDPOINT = ApiEndpoint.JOB_CATEGORIES
-    FIELD_NAME = "Name"
-    ERR_ALREADY_EXISTS = ValidationMessage.ALREADY_EXISTS
-    ERR_MAX_LENGTH = ValidationMessage.MAX_LENGTH_50
+class ManagedRecord:
+    def __init__(self, name: str | None = None):
+        self.name = name
 
-    ADD_NAME_VALIDATION_CASES = [("", ValidationMessage.REQUIRED), ("   ", ValidationMessage.REQUIRED), ("A" * 51, ValidationMessage.MAX_LENGTH_50)]
-    EDIT_NAME_VALIDATION_CASES = [("", ValidationMessage.REQUIRED), ("   ", ValidationMessage.REQUIRED), ("A" * 51, ValidationMessage.MAX_LENGTH_50)]
+    def rename(self, new_name: str) -> str:
+        self.name = new_name
+        return new_name
 
-    @staticmethod
-    def random_category_name(prefix: str = "JobCat") -> str:
-        return BaseTestData.generate_unique_id(prefix)
-
-    @staticmethod
-    def multiple_category_names(count: int = 3) -> list[str]:
-        batch = BaseTestData.generate_unique_id("BulkCat")
-        return [BaseTestData.generate_unique_id(f"{batch}_{idx}") for idx in range(1, count + 1)]
+    def clear(self):
+        self.name = None
