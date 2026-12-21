@@ -1,9 +1,6 @@
-from typing import Union
-from playwright.async_api import Page, Locator
-from utils.waits import Waits
-from utils.logger import get_logger
+from playwright.async_api import Locator, Page
 
-logger = get_logger(__name__)
+from utils.waits import Selector, Waits
 
 
 class ElementActions:
@@ -11,30 +8,33 @@ class ElementActions:
         self.page = page
         self.waits = Waits(page)
 
-    def get_locator(self, selector: Union[str, Locator], *args) -> Locator:
-        if isinstance(selector, str):
-            formatted = selector.format(*args) if args else selector
-            return self.page.locator(formatted)
-        return selector
-
-    def get_dynamic_locator(self, selector_template: str, *args) -> str:
-        return selector_template.format(*args)
-
-    async def navigate(self, url: str):
-        logger.info(f"Navigating to URL: {url}")
+    async def open_website(self, url: str):
         await self.page.goto(url, wait_until="domcontentloaded")
 
+    def find_locator(self, selector: Selector, *args) -> Locator:
+        return self.waits.to_locator(selector, *args)
 
-    async def wait_and_click(self, selector: Union[str, Locator]):
-        locator = await self.waits.wait_for_element_clickable(selector)
-        logger.info(f"Clicking element: {selector}")
-        await locator.click()
+    async def is_element_visible(self, selector: Selector, *args) -> bool:
+        return await self.find_locator(selector, *args).is_visible()
 
-    async def click_dynamic(self, selector_template: str, *args):
-        selector = self.get_dynamic_locator(selector_template, *args)
-        await self.wait_and_click(selector)
+    async def click_if_visible(self, selector: Selector, *args) -> bool:
+        if await self.is_element_visible(selector, *args):
+            await self.click_on_element(selector, *args)
+            return True
+        return False
 
-    async def wait_and_fill(self, selector: Union[str, Locator], value: str):
-        locator = await self.waits.wait_for_element_visible(selector)
-        logger.info(f"Filling element: {selector}")
-        await locator.fill(value)
+    async def click_on_element(self, selector: Selector, *args):
+        await self.find_locator(selector, *args).click()
+
+    async def click_and_wait_for_api(self, selector: Selector, api_endpoint: str, *args, method: str = None, status: int = 200):
+        def _matches(res):
+            return api_endpoint in res.url and res.status == status and (not method or res.request.method == method)
+
+        async with self.page.expect_response(_matches):
+            await self.click_on_element(selector, *args)
+
+    async def enter_text(self, selector: Selector, text: str, *args):
+        await self.find_locator(selector, *args).fill(text)
+
+    async def get_all_texts(self, selector: Selector, *args) -> list[str]:
+        return await self.find_locator(selector, *args).all_inner_texts()
