@@ -9,6 +9,7 @@ from playwright.async_api import async_playwright
 from config.config import Config
 from pages.admin_page import AdminPage
 from pages.dashboard_page import DashboardPage
+from pages.job_category_page import JobCategoryPage
 from pages.login_page import LoginPage
 from utils.test_data import AppRoute
 
@@ -52,7 +53,7 @@ def pytest_configure_node(node):
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
-async def page(request):
+async def authenticated_page(request):
     worker_input = getattr(request.config, "workerinput", {})
     auth_state = worker_input.get("auth_state") or getattr(request.config, "_shared_auth_state", None)
 
@@ -74,23 +75,23 @@ async def page(request):
 
 
 @pytest.fixture(scope="session")
-def login_page(page):
-    return LoginPage(page)
+def login_page(authenticated_page):
+    return LoginPage(authenticated_page)
 
 
 @pytest.fixture(scope="session")
-def dashboard_page(page):
-    return DashboardPage(page)
+def dashboard_page(authenticated_page):
+    return DashboardPage(authenticated_page)
 
 
 @pytest.fixture(scope="session")
-def admin_page(page):
-    return AdminPage(page)
+def admin_page(authenticated_page):
+    return AdminPage(authenticated_page)
 
 
 @pytest.fixture(scope="session")
-def job_category_page(page):
-    return JobCategoryPage(page)
+def job_category_page(authenticated_page):
+    return JobCategoryPage(authenticated_page)
 
 
 @pytest.hookimpl(trylast=True)

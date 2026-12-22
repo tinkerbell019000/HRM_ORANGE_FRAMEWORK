@@ -10,7 +10,6 @@ from utils.waits import Selector, Waits
 logger = get_logger(__name__)
 
 
-
 class Asserts:
     def __init__(self, page: Page, timeout: float = Config.DEFAULT_TIMEOUT):
         self.page = page

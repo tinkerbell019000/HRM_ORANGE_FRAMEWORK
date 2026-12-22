@@ -1,9 +1,13 @@
 import os
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 
 class Config:
     BASE_URL = (os.getenv("BASE_URL") or "").strip() or None
-    DEFAULT_TIMEOUT = int(os.getenv("DEFAULT_TIMEOUT", "20000"))
+    DEFAULT_TIMEOUT = int(os.getenv("DEFAULT_TIMEOUT", "30000"))
     NAVIGATION_TIMEOUT = int(os.getenv("NAVIGATION_TIMEOUT", "60000"))
     USERNAME = (os.getenv("ORANGEHRM_USERNAME") or "").strip() or None
     PASSWORD = (os.getenv("ORANGEHRM_PASSWORD") or "").strip() or None
