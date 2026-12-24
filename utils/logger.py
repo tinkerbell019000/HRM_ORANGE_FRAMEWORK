@@ -2,7 +2,7 @@ import logging
 import sys
 
 
-def get_logger(name: str) -> logging.Logger:
+async def get_logger(name: str) -> logging.Logger:
     logger = logging.getLogger(name)
     if not logger.handlers:
         logger.setLevel(logging.INFO)

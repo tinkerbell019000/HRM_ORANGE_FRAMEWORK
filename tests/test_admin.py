@@ -11,7 +11,7 @@ from utils.test_data import AdminData, AdminField, ApiEndpoint, AppRoute, Button
 async def ensure_admin_ready(login_page: LoginPage, admin_page: AdminPage):
     await login_page.ensure_logged_in()
     if AppRoute.ADMIN_USERS in admin_page.page.url:
-        current_search = await admin_page.actions.find_locator(admin_page.INPUT_BY_LABEL, AdminField.USERNAME).input_value() if await admin_page.actions.is_element_visible(admin_page.INPUT_BY_LABEL, AdminField.USERNAME) else ""
+        current_search = await (await admin_page.actions.find_locator(admin_page.INPUT_BY_LABEL, AdminField.USERNAME)).input_value() if await admin_page.actions.is_element_visible(admin_page.INPUT_BY_LABEL, AdminField.USERNAME) else ""
         if current_search:
             await admin_page.apply_table_filter(ApiEndpoint.ADMIN_USERS)
             return
@@ -43,7 +43,7 @@ async def managed_user(admin_page: AdminPage):
 async def managed_users(admin_page: AdminPage):
     records: list[ManagedRecord] = []
     try:
-        records = list(await asyncio.gather(*(admin_page.create_user_record_via_api(username=u) for u in AdminData.sorting_usernames())))
+        records = list(await asyncio.gather(*(admin_page.create_user_record_via_api(username=u) for u in await AdminData.sorting_usernames())))
         yield [r.name for r in records]
     finally:
         await admin_page.delete_by_ids(ApiEndpoint.ADMIN_USERS, *(r.record_id for r in records))
@@ -53,7 +53,7 @@ async def managed_users(admin_page: AdminPage):
 async def bulk_managed_users(admin_page: AdminPage):
     records: list[ManagedRecord] = []
     try:
-        records = list(await asyncio.gather(*(admin_page.create_user_record_via_api(username=u) for u in AdminData.bulk_usernames())))
+        records = list(await asyncio.gather(*(admin_page.create_user_record_via_api(username=u) for u in await AdminData.bulk_usernames())))
         yield records
     finally:
         await admin_page.delete_by_ids(ApiEndpoint.ADMIN_USERS, *(r.record_id for r in records))
@@ -87,7 +87,7 @@ async def test_add_user_success(admin_page: AdminPage):
 
 
 async def test_cancel_add_user_does_not_create_user(admin_page: AdminPage):
-    candidate = AdminData.resolve_username()
+    candidate = await AdminData.resolve_username()
     await admin_page.open_add_user_form()
     await admin_page.verify_heading(AdminData.ADD_HEADING)
     await admin_page.fill_user_form(candidate, AdminData.DEFAULT_ROLE, AdminData.DEFAULT_STATUS, password=AdminData.VALID_PASSWORD, employee_hint=AdminData.EMPLOYEE_HINT)
@@ -119,7 +119,7 @@ async def test_edit_user_success(admin_page: AdminPage, managed_user: ManagedRec
 async def test_cancel_edit_user_preserves_original_details(admin_page: AdminPage, reusable_user: ManagedRecord):
     await admin_page.open_edit_record(reusable_user.name, AdminField.USERNAME, pre_action=admin_page.search_user)
     await admin_page.verify_heading(AdminData.EDIT_HEADING)
-    await admin_page.set_control(ControlType.TEXT, AdminField.USERNAME, AdminData.resolve_username())
+    await admin_page.set_control(ControlType.TEXT, AdminField.USERNAME, await AdminData.resolve_username())
     await admin_page.click_button(ButtonText.CANCEL)
     await admin_page.verify_row_state(reusable_user.name, pre_action=admin_page.search_user)
 

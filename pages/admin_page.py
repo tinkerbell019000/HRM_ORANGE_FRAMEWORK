@@ -36,11 +36,12 @@ class AdminPage(BasePage):
             if enable_toggle:
                 await self._enable_change_password()
             await self.fill_controls([(ControlType.TEXT, AdminField.PASSWORD, password), (ControlType.TEXT, AdminField.CONFIRM_PASSWORD, password)])
-            await self.actions.find_locator(self.INPUT_BY_LABEL, AdminField.CONFIRM_PASSWORD).press("Tab")
+            await (await self.actions.find_locator(self.INPUT_BY_LABEL, AdminField.CONFIRM_PASSWORD)).press("Tab")
         await self.actions.waits.wait_for_element_hidden(self.FIELD_ERROR_BY_LABEL, AdminField.USERNAME)
+        await self.actions.waits.wait_for_element_hidden(self.FIELD_ERROR_BY_LABEL, AdminField.CONFIRM_PASSWORD)
 
     async def create_user(self, username: str | None = None, password: str = AdminData.VALID_PASSWORD, role: str = AdminData.DEFAULT_ROLE, status: str = AdminData.DEFAULT_STATUS, employee_hint: str = AdminData.EMPLOYEE_HINT) -> str:
-        target_username = AdminData.resolve_username("usr", username)
+        target_username = await AdminData.resolve_username("usr", username)
         controls = self._build_user_controls(target_username, role, status, employee_hint)
         await self.create_record(self.DROPDOWN_BY_LABEL, AdminField.USER_ROLE, controls, post_fill=lambda: self._fill_passwords_and_wait_username(password))
         return target_username
@@ -54,12 +55,12 @@ class AdminPage(BasePage):
             emp_res = await self.api_request("get", f"{ApiEndpoint.PIM_EMPLOYEES}?limit=1")
             first_emp, *_ = (await emp_res.json())["data"]
             self._cached_emp_number = first_emp["empNumber"]
-        target_username = AdminData.resolve_username("usr", username)
+        target_username = await AdminData.resolve_username("usr", username)
         payload = {"username": target_username, "password": password, "status": status, "userRoleId": role_id, "empNumber": self._cached_emp_number}
         return await self.create_record_via_api(ApiEndpoint.ADMIN_USERS, payload, target_username)
 
     async def edit_and_verify_user(self, target: ManagedRecord, new_username: str | None = None, new_role: str = AdminData.UPDATED_ROLE, new_status: str = AdminData.UPDATED_STATUS, new_password: str = AdminData.UPDATED_PASSWORD) -> str:
-        updated_username = AdminData.resolve_username("upd", new_username)
+        updated_username = await AdminData.resolve_username("upd", new_username)
         controls = self._build_user_controls(updated_username, new_role, new_status)
         return await self.edit_and_verify_record(target, updated_username, AdminField.USERNAME, ApiEndpoint.ADMIN_USERS, controls, pre_action=self.search_user, post_fill=lambda: self._fill_passwords_and_wait_username(new_password, enable_toggle=True))
 
@@ -69,7 +70,7 @@ class AdminPage(BasePage):
 
     async def verify_no_records_for_filters(self, filters: list[tuple[str, str, str | None]]):
         await self.apply_table_filter(ApiEndpoint.ADMIN_USERS, filters)
-        await self.asserts.assert_visible(self.TOAST_MESSAGE, ToastMessage.NO_RECORDS)
+        await self.verify_toast(ToastMessage.NO_RECORDS)
 
     async def verify_reset_clears_search(self, username: str):
         await self.search_user(username)
@@ -87,4 +88,4 @@ class AdminPage(BasePage):
             await self.search_user(first_user.name)
             await self.delete_from_table(first_user.name)
         for user in (first_user, *remaining_users):
-            user.clear()
+            await user.clear()

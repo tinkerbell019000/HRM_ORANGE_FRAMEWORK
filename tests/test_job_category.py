@@ -40,7 +40,7 @@ async def managed_category(job_category_page: JobCategoryPage):
 async def bulk_managed_categories(job_category_page: JobCategoryPage):
     records: list[ManagedRecord] = []
     try:
-        records = list(await asyncio.gather(*(job_category_page.create_category_record_via_api(name=n) for n in JobCategoryData.bulk_names())))
+        records = list(await asyncio.gather(*(job_category_page.create_category_record_via_api(name=n) for n in await JobCategoryData.bulk_names())))
         await job_category_page.reload_route(AppRoute.JOB_CATEGORIES)
         yield records
     finally:
@@ -67,7 +67,7 @@ async def test_add_job_category_success(job_category_page: JobCategoryPage):
 
 
 async def test_cancel_add_job_category_does_not_create_record(job_category_page: JobCategoryPage):
-    candidate = JobCategoryData.resolve_name()
+    candidate = await JobCategoryData.resolve_name()
     await job_category_page.open_add_form()
     await job_category_page.verify_heading(JobCategoryData.ADD_HEADING)
     await job_category_page.set_control(ControlType.TEXT, JobCategoryField.NAME, candidate)
@@ -76,7 +76,7 @@ async def test_cancel_add_job_category_does_not_create_record(job_category_page:
 
 
 async def test_cancel_edit_job_category_preserves_original_details(job_category_page: JobCategoryPage, reusable_category: ManagedRecord):
-    candidate = JobCategoryData.resolve_name()
+    candidate = await JobCategoryData.resolve_name()
     await job_category_page.open_edit_record(reusable_category.name, JobCategoryField.NAME)
     await job_category_page.verify_heading(JobCategoryData.EDIT_HEADING)
     await job_category_page.set_control(ControlType.TEXT, JobCategoryField.NAME, candidate)

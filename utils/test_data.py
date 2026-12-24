@@ -111,7 +111,7 @@ class BaseTestData:
     SORT_ORDERS = [SortOrder.ASCENDING, SortOrder.DESCENDING]
 
     @classmethod
-    def generate_unique_id(cls, prefix: str, length: int = 5) -> str:
+    async def generate_unique_id(cls, prefix: str, length: int = 5) -> str:
         charset = string.ascii_lowercase + string.digits
         suffix = "".join(random.choices(charset, k=length))
         return f"{prefix}_{suffix}"
@@ -143,17 +143,17 @@ class AdminData(BaseTestData):
     EDIT_TEXT_VALIDATION_CASES = [(AdminField.USERNAME, "", ValidationMessage.REQUIRED, False), (AdminField.USERNAME, "abc", ValidationMessage.MIN_LENGTH_5, False), (AdminField.PASSWORD, "123", ValidationMessage.MIN_LENGTH_7, True), (AdminField.CONFIRM_PASSWORD, "WrongPass@123", ValidationMessage.PASSWORDS_DO_NOT_MATCH, True)]
 
     @classmethod
-    def resolve_username(cls, prefix: str = "usr", username: str | None = None) -> str:
-        return username or cls.generate_unique_id(prefix)
+    async def resolve_username(cls, prefix: str = "usr", username: str | None = None) -> str:
+        return username or await cls.generate_unique_id(prefix)
 
     @classmethod
-    def sorting_usernames(cls, count: int = 2) -> list[str]:
-        return [cls.generate_unique_id(f"srt_{idx}") for idx in range(1, count + 1)]
+    async def sorting_usernames(cls, count: int = 2) -> list[str]:
+        return [await cls.generate_unique_id(f"srt_{idx}") for idx in range(1, count + 1)]
 
     @classmethod
-    def bulk_usernames(cls, count: int = 2) -> list[str]:
-        batch_tag = cls.generate_unique_id(cls.BULK_PREFIX, length=4)
-        return [cls.generate_unique_id(f"{batch_tag}_{idx}", length=3) for idx in range(1, count + 1)]
+    async def bulk_usernames(cls, count: int = 2) -> list[str]:
+        batch_tag = await cls.generate_unique_id(cls.BULK_PREFIX, length=4)
+        return [await cls.generate_unique_id(f"{batch_tag}_{idx}", length=3) for idx in range(1, count + 1)]
 
 
 class JobCategoryData(BaseTestData):
@@ -166,12 +166,12 @@ class JobCategoryData(BaseTestData):
     NEGATIVE_CASES = [(ControlType.TEXT, JobCategoryField.NAME, "", ValidationMessage.REQUIRED), (ControlType.TEXT, JobCategoryField.NAME, "   ", ValidationMessage.REQUIRED), (ControlType.TEXT, JobCategoryField.NAME, "c" * 51, ValidationMessage.MAX_LENGTH.format(50))]
 
     @classmethod
-    def resolve_name(cls, prefix: str = "cat", name: str | None = None) -> str:
-        return name or cls.generate_unique_id(prefix)
+    async def resolve_name(cls, prefix: str = "cat", name: str | None = None) -> str:
+        return name or await cls.generate_unique_id(prefix)
 
     @classmethod
-    def bulk_names(cls, count: int = 2) -> list[str]:
-        return [cls.generate_unique_id(f"{cls.BULK_PREFIX}_{idx}") for idx in range(1, count + 1)]
+    async def bulk_names(cls, count: int = 2) -> list[str]:
+        return [await cls.generate_unique_id(f"{cls.BULK_PREFIX}_{idx}") for idx in range(1, count + 1)]
 
 
 class ManagedRecord:
@@ -179,12 +179,12 @@ class ManagedRecord:
         self.name = name
         self.record_id = record_id
 
-    def rename(self, new_name: str, record_id: int | None = None) -> str:
+    async def rename(self, new_name: str, record_id: int | None = None) -> str:
         self.name = new_name
         if record_id is not None:
             self.record_id = record_id
         return new_name
 
-    def clear(self):
+    async def clear(self):
         self.name = None
         self.record_id = None

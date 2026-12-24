@@ -16,7 +16,7 @@ class LoginPage(BasePage):
 
     async def login(self, username: str | None = None, password: str | None = None):
         if username is None or password is None:
-            Config.validate_credentials()
+            await Config.validate_credentials()
         user = username if username is not None else Config.USERNAME
         pwd = password if password is not None else Config.PASSWORD
         await self._wait_for_login_form_ready()
@@ -35,12 +35,12 @@ class LoginPage(BasePage):
 
     async def ensure_logged_in(self):
         if AppRoute.LOGIN in self.page.url or Config.BASE_URL not in self.page.url:
-            await self.actions.open_website(Config.url(AppRoute.DASHBOARD))
+            await self.actions.open_website(await Config.url(AppRoute.DASHBOARD))
         if AppRoute.LOGIN in self.page.url:
             await self.login()
             await self.verify_login_success()
 
     async def ensure_logged_out(self):
         await self.page.context.clear_cookies()
-        await self.actions.open_website(Config.url(AppRoute.LOGIN))
+        await self.actions.open_website(await Config.url(AppRoute.LOGIN))
         await self._wait_for_login_form_ready()

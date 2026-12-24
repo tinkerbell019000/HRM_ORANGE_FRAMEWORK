@@ -15,12 +15,12 @@ class Config:
     BROWSER = os.getenv("BROWSER", "chrome").lower()
 
     @classmethod
-    def url(cls, route: str = "") -> str:
+    async def url(cls, route: str = "") -> str:
         if not cls.BASE_URL:
             raise EnvironmentError("BASE_URL environment variable must be set.")
         return cls.BASE_URL if not route else f"{cls.BASE_URL.rstrip('/')}/{route.lstrip('/')}"
 
     @classmethod
-    def validate_credentials(cls):
+    async def validate_credentials(cls):
         if not cls.BASE_URL or not cls.USERNAME or not cls.PASSWORD:
             raise EnvironmentError("BASE_URL, ORANGEHRM_USERNAME, and ORANGEHRM_PASSWORD must be set.")

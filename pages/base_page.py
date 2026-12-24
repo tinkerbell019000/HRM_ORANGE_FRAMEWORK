@@ -51,21 +51,21 @@ class BasePage:
         try:
             await self.actions.waits.wait_for_element_visible(self.TABLE_CONTAINER)
         except Exception:
-            await self.page.reload(wait_until="domcontentloaded")
+            await self.actions.reload_page()
             await self.actions.waits.wait_for_element_visible(self.TABLE_CONTAINER)
 
     async def verify_heading(self, expected_heading: str):
         await self.asserts.assert_visible(self.SECTION_HEADING, expected_heading)
 
     async def verify_toast(self, toast_text: str):
-        await self.asserts.assert_visible(self.actions.find_locator(self.TOAST_MESSAGE, toast_text).last)
+        await self.asserts.assert_visible((await self.actions.find_locator(self.TOAST_MESSAGE, toast_text)).last)
 
     async def navigate_to_route(self, route: str, wait_table: bool = True, reload: bool = False):
         if route not in self.page.url:
-            await self.actions.open_website(Config.url(route))
+            await self.actions.open_website(await Config.url(route))
             await self.asserts.assert_url(route, exact=False)
         elif reload:
-            await self.page.reload(wait_until="domcontentloaded")
+            await self.actions.reload_page()
         if wait_table:
             await self.wait_for_loader()
 
@@ -98,7 +98,7 @@ class BasePage:
         except Exception:
             if button_text != ButtonText.CANCEL:
                 raise
-            await self.actions.open_website(Config.url(AppRoute.ADMIN_USERS if "admin" in self.page.url else AppRoute.DASHBOARD))
+            await self.actions.open_website(await Config.url(AppRoute.ADMIN_USERS if "admin" in self.page.url else AppRoute.DASHBOARD))
 
     async def open_add_record(self, ready_selector: str, ready_label: str):
         await self.actions.waits.wait_for_element_visible(self.BUTTON_BY_TEXT, ButtonText.ADD)
@@ -116,7 +116,7 @@ class BasePage:
             await (self.actions.click_on_element(self.DROPDOWN_OPTION, value) if value else self.actions.click_on_element(self.DROPDOWN_PLACEHOLDER))
             return
         await self.actions.enter_text(self.INPUT_BY_LABEL, value or "", label)
-        option = self.actions.find_locator(self.AUTOCOMPLETE_OPTION).first
+        option = (await self.actions.find_locator(self.AUTOCOMPLETE_OPTION)).first
         await self.actions.waits.wait_for_element_visible(option)
         await self.actions.click_on_element(option)
 
@@ -158,7 +158,7 @@ class BasePage:
         await self.actions.click_and_wait_for_api(self.SUBMIT_BUTTON, api_endpoint, method="PUT")
         await self.verify_toast(ToastMessage.UPDATED)
         await self.wait_for_loader()
-        target.rename(new_name)
+        await target.rename(new_name)
         await self.verify_row_state(new_name, pre_action=pre_action)
         return new_name
 
@@ -220,7 +220,7 @@ class BasePage:
         await (self.wait_for_loader() if wait_table else self.verify_row_state(row_text, visible=False))
 
     async def api_request(self, method: str, endpoint: str, **kwargs):
-        url = endpoint if endpoint.startswith("http") else Config.url(endpoint)
+        url = endpoint if endpoint.startswith("http") else await Config.url(endpoint)
         kwargs.setdefault("timeout", 45000)
         for attempt in range(2):
             try:
