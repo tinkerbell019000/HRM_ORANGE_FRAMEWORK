@@ -24,14 +24,15 @@ pipeline {
         stage('Setup Environment') {
             steps {
                 sh '''
-                    python3 -m venv .venv
+                    python3 -m venv --without-pip .venv
                     . .venv/bin/activate
-                    pip install --upgrade pip
+                    curl -sS https://pypa.io | python3
                     pip install -r requirements.txt
                     playwright install chromium
                 '''
             }
         }
+
 
         stage('Run UI Tests') {
             steps {
