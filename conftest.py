@@ -9,6 +9,7 @@ from playwright.async_api import async_playwright
 from config.config import Config
 from pages.admin_page import AdminPage
 from pages.dashboard_page import DashboardPage
+from pages.job_category_page import JobCategoryPage
 from pages.login_page import LoginPage
 from utils.test_data import AppRoute
 
@@ -34,7 +35,7 @@ async def _fetch_auth_state() -> dict:
         browser = await _launch_browser(p)
         context = await browser.new_context()
         setup_page = await context.new_page()
-        await setup_page.goto(Config.url(AppRoute.LOGIN), wait_until="domcontentloaded")
+        await LoginPage(setup_page).actions.open_website(Config.url(AppRoute.LOGIN))
         await LoginPage(setup_page).ensure_logged_in()
         state = await context.storage_state()
         await context.close()
@@ -42,20 +43,19 @@ async def _fetch_auth_state() -> dict:
         return state
 
 
-def pytest_configure(config):
+async def pytest_configure(config):
     if not hasattr(config, "workerinput"):
         config._shared_auth_state = asyncio.run(_fetch_auth_state())
 
 
-def pytest_configure_node(node):
+async def pytest_configure_node(node):
     node.workerinput["auth_state"] = node.config._shared_auth_state
 
 
 @pytest_asyncio.fixture(scope="session", loop_scope="session")
-async def page(request):
+async def authenticated_page(request):
     worker_input = getattr(request.config, "workerinput", {})
     auth_state = worker_input.get("auth_state") or getattr(request.config, "_shared_auth_state", None)
-
     async with async_playwright() as p:
         browser = await _launch_browser(p)
         is_chromium = browser.browser_type.name == "chromium"
@@ -63,29 +63,32 @@ async def page(request):
         context.set_default_timeout(Config.DEFAULT_TIMEOUT)
         context.set_default_navigation_timeout(Config.NAVIGATION_TIMEOUT)
         await context.route("**/*.{png,jpg,jpeg,gif,webp,svg,woff,woff2,ttf}", lambda route: route.abort())
-
         active_page = await context.new_page()
-        await active_page.goto(Config.url(AppRoute.DASHBOARD if auth_state else AppRoute.LOGIN), wait_until="domcontentloaded")
+        await active_page.goto(await Config.url(AppRoute.DASHBOARD if auth_state else AppRoute.LOGIN), wait_until="domcontentloaded")
         yield active_page
-
         await active_page.close()
         await context.close()
         await browser.close()
 
 
 @pytest.fixture(scope="session")
-def login_page(page):
-    return LoginPage(page)
+async def login_page(authenticated_page):
+    return LoginPage(authenticated_page)
 
 
 @pytest.fixture(scope="session")
-def dashboard_page(page):
-    return DashboardPage(page)
+async def dashboard_page(authenticated_page):
+    return DashboardPage(authenticated_page)
 
 
 @pytest.fixture(scope="session")
-def admin_page(page):
-    return AdminPage(page)
+async def admin_page(authenticated_page):
+    return AdminPage(authenticated_page)
+
+
+@pytest.fixture(scope="session")
+async def job_category_page(authenticated_page):
+    return JobCategoryPage(authenticated_page)
 
 
 @pytest.hookimpl(trylast=True)

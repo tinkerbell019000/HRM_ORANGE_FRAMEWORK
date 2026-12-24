@@ -8,7 +8,7 @@ pipeline {
     }
 
     environment {
-        BASE_URL = 'https://opensource-demo.orangehrmlive.com/web/index.php'
+        BASE_URL = 'https://orangehrmlive.com'
         HEADLESS = 'true'
         BROWSER = 'chrome'
         PYTHONUNBUFFERED = '1'
@@ -24,15 +24,16 @@ pipeline {
         stage('Setup Environment') {
             steps {
                 sh '''
-                    python3 -m venv .venv
+                    python3 -m venv --without-pip .venv
                     . .venv/bin/activate
-                    pip install --upgrade pip
+                    curl -fsSL https://pypa.io | python3
                     pip install -r requirements.txt
                     playwright install chromium
-                    playwright install-deps chromium || true
                 '''
             }
         }
+
+
 
         stage('Run UI Tests') {
             steps {
@@ -44,7 +45,7 @@ pipeline {
                     sh '''
                         . .venv/bin/activate
                         mkdir -p reports
-                        pytest
+                        pytest -n 4
                     '''
                 }
             }

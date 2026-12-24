@@ -9,13 +9,16 @@ class ElementActions:
         self.waits = Waits(page)
 
     async def open_website(self, url: str):
-        await self.page.goto(url, wait_until="domcontentloaded")
+        await self.page.goto(url, wait_until=self.waits.DEFAULT_WAIT_UNTIL)
 
-    def find_locator(self, selector: Selector, *args) -> Locator:
-        return self.waits.to_locator(selector, *args)
+    async def reload_page(self):
+        await self.page.reload(wait_until=self.waits.DEFAULT_WAIT_UNTIL)
+
+    async def find_locator(self, selector: Selector, *args) -> Locator:
+        return await self.waits.to_locator(selector, *args)
 
     async def is_element_visible(self, selector: Selector, *args) -> bool:
-        return await self.find_locator(selector, *args).is_visible()
+        return await (await self.find_locator(selector, *args)).is_visible()
 
     async def click_if_visible(self, selector: Selector, *args) -> bool:
         if await self.is_element_visible(selector, *args):
@@ -24,17 +27,32 @@ class ElementActions:
         return False
 
     async def click_on_element(self, selector: Selector, *args):
-        await self.find_locator(selector, *args).click()
+        await (await self.find_locator(selector, *args)).click()
 
     async def click_and_wait_for_api(self, selector: Selector, api_endpoint: str, *args, method: str = None, status: int = 200):
-        def _matches(res):
+        async def _matches(res):
             return api_endpoint in res.url and res.status == status and (not method or res.request.method == method)
 
         async with self.page.expect_response(_matches):
             await self.click_on_element(selector, *args)
 
     async def enter_text(self, selector: Selector, text: str, *args):
-        await self.find_locator(selector, *args).fill(text)
+        await (await self.find_locator(selector, *args)).fill(text)
 
     async def get_all_texts(self, selector: Selector, *args) -> list[str]:
-        return await self.find_locator(selector, *args).all_inner_texts()
+        return await (await self.find_locator(selector, *args)).all_inner_texts()
+
+    async def select_value_from_dropdown(self, locator_value: str, option_value: str):
+        await self.find_locator(locator_value).select_option(label=option_value)
+
+    async def file_upload(self, locator_value: str, file_path: str):
+        await self.find_locator(locator_value).set_input_files(file_path)
+
+    async def mouse_hover(self, selector: Selector, *args):
+        await self.find_locator(selector, *args).hover()
+
+    async def scroll_into_view_if_needed(self, locator_value: str):
+        await self.find_locator(locator_value).scroll_into_view_if_needed()
+
+    async def get_visible_text(self, locator_value: str) -> str:
+        return await self.find_locator(locator_value).inner_text()
