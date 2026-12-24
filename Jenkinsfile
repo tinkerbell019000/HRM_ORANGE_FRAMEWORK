@@ -26,12 +26,13 @@ pipeline {
                 sh '''
                     python3 -m venv --without-pip .venv
                     . .venv/bin/activate
-                    curl -sS https://pypa.io | python3
+                    curl -fsSL https://pypa.io | python3
                     pip install -r requirements.txt
                     playwright install chromium
                 '''
             }
         }
+
 
 
         stage('Run UI Tests') {
