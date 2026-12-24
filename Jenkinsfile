@@ -8,7 +8,7 @@ pipeline {
     }
 
     environment {
-        BASE_URL = 'https://opensource-demo.orangehrmlive.com/web/index.php'
+        BASE_URL = 'https://orangehrmlive.com'
         HEADLESS = 'true'
         BROWSER = 'chrome'
         PYTHONUNBUFFERED = '1'
@@ -29,7 +29,6 @@ pipeline {
                     pip install --upgrade pip
                     pip install -r requirements.txt
                     playwright install chromium
-                    playwright install-deps chromium || true
                 '''
             }
         }
@@ -44,7 +43,7 @@ pipeline {
                     sh '''
                         . .venv/bin/activate
                         mkdir -p reports
-                        pytest
+                        pytest -n 4
                     '''
                 }
             }
