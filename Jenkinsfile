@@ -3,15 +3,16 @@ pipeline {
 
     options {
         timestamps()
-        timeout(time: 10, unit: 'MINUTES')
+        timeout(time: 15, unit: 'MINUTES')
         disableConcurrentBuilds()
     }
 
     environment {
-        BASE_URL = 'https://opensource-demo.orangehrmlive.com/web/index.php'
+        BASE_URL = 'https://orangehrmlive.com'
         HEADLESS = 'true'
         BROWSER = 'chrome'
         PYTHONUNBUFFERED = '1'
+        IMAGE_NAME = "hrm-orange-tests:${env.BUILD_NUMBER}"
     }
 
     stages {
@@ -21,16 +22,9 @@ pipeline {
             }
         }
 
-        stage('Setup Environment') {
+        stage('Build Test Image') {
             steps {
-                sh '''
-                    python3 -m venv .venv
-                    . .venv/bin/activate
-                    pip install --upgrade pip
-                    pip install -r requirements.txt
-                    playwright install chromium
-                    playwright install-deps chromium || true
-                '''
+                sh 'docker build -t ${IMAGE_NAME} .'
             }
         }
 
@@ -42,9 +36,15 @@ pipeline {
                     passwordVariable: 'ORANGEHRM_PASSWORD'
                 )]) {
                     sh '''
-                        . .venv/bin/activate
                         mkdir -p reports
-                        pytest
+                        docker run --rm --ipc=host \
+                          -e BASE_URL="${BASE_URL}" \
+                          -e HEADLESS="${HEADLESS}" \
+                          -e BROWSER="${BROWSER}" \
+                          -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
+                          -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
+                          -v "${WORKSPACE}/reports:/app/reports" \
+                          ${IMAGE_NAME} pytest -n 6 --dist load
                     '''
                 }
             }
@@ -53,6 +53,7 @@ pipeline {
 
     post {
         always {
+            sh 'docker rmi -f ${IMAGE_NAME} || true'
             archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
             publishHTML(target: [
                 allowMissing: true,

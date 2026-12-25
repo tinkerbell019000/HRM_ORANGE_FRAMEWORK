@@ -27,6 +27,7 @@ class AppRoute(StrEnum):
     DIRECTORY = "/directory/viewDirectory"
     CLAIM_REQUESTS = "/claim/viewAssignClaim"
     BUZZ = "/buzz/viewBuzz"
+    INVALID_ROUTE = "/admin/nonExistentPageXYZ"
 
 
 class ApiEndpoint(StrEnum):
@@ -34,8 +35,20 @@ class ApiEndpoint(StrEnum):
     PIM_EMPLOYEES = "/api/v2/pim/employees"
 
 
+class ControlType(StrEnum):
+    TEXT = "text"
+    TEXTAREA = "textarea"
+    DROPDOWN = "dropdown"
+    AUTOCOMPLETE = "autocomplete"
+    CHECKBOX = "checkbox"
+    RADIO = "radio"
+
+
 class ButtonText(StrEnum):
     ADD = "Add"
+    SAVE = "Save"
+    SEARCH = "Search"
+    RESET = "Reset"
     CANCEL = "Cancel"
     DELETE_SELECTED = "Delete Selected"
     CONFIRM_DELETE = "Yes, Delete"
@@ -57,6 +70,8 @@ class ValidationMessage(StrEnum):
     MIN_LENGTH_7 = "Should have at least 7 characters"
     MAX_LENGTH = "Should not exceed {} characters"
     PASSWORD_NO_NUMBER = "Your password must contain minimum 1 number"
+    PASSWORD_NO_LOWERCASE = "Your password must contain minimum 1 lower-case letter"
+    PASSWORD_NO_SPACES = "Your password should not contain spaces"
     PASSWORDS_DO_NOT_MATCH = "Passwords do not match"
 
 
@@ -89,7 +104,7 @@ class BaseTestData:
     SORT_ORDERS = [SortOrder.ASCENDING, SortOrder.DESCENDING]
 
     @classmethod
-    def generate_unique_id(cls, prefix: str, length: int = 5) -> str:
+    async def generate_unique_id(cls, prefix: str, length: int = 5) -> str:
         charset = string.ascii_lowercase + string.digits
         suffix = "".join(random.choices(charset, k=length))
         return f"{prefix}_{suffix}"
@@ -103,6 +118,11 @@ class DashboardData(BaseTestData):
 class AdminData(BaseTestData):
     MENU_ADMIN = "Admin"
     HEADER_ADMIN = "Admin"
+    PAGE_HEADING = "System Users"
+    ADD_HEADING = "Add User"
+    EDIT_HEADING = "Edit User"
+    BULK_PREFIX = "zzz_blk"
+    NON_EXISTENT_USERNAME = "non_existent_user_xyz_999"
     DEFAULT_ROLE = UserRole.ESS
     UPDATED_ROLE = UserRole.ADMIN
     DEFAULT_STATUS = UserStatus.ENABLED
@@ -112,25 +132,34 @@ class AdminData(BaseTestData):
     VALID_PASSWORD = "TestUser@123"
     UPDATED_PASSWORD = "UpdatedUser@123"
     DROPDOWN_REQUIRED_CASES = [AdminField.USER_ROLE, AdminField.STATUS]
-    ADD_TEXT_VALIDATION_CASES = [(AdminField.USERNAME, "", ValidationMessage.REQUIRED), (AdminField.USERNAME, "   ", ValidationMessage.REQUIRED), (AdminField.USERNAME, "usr", ValidationMessage.MIN_LENGTH_5), (AdminField.USERNAME, "u" * 41, ValidationMessage.MAX_LENGTH.format(40)), (AdminField.PASSWORD, "", ValidationMessage.REQUIRED), (AdminField.PASSWORD, "123", ValidationMessage.MIN_LENGTH_7), (AdminField.PASSWORD, "PasswordOnly", ValidationMessage.PASSWORD_NO_NUMBER), (AdminField.PASSWORD, "P1" + "a" * 63, ValidationMessage.MAX_LENGTH.format(64)), (AdminField.CONFIRM_PASSWORD, "", ValidationMessage.PASSWORDS_DO_NOT_MATCH), (AdminField.CONFIRM_PASSWORD, "Mismatch@123", ValidationMessage.PASSWORDS_DO_NOT_MATCH)]
-    EDIT_TEXT_VALIDATION_CASES = [(AdminField.USERNAME, "", ValidationMessage.REQUIRED, False), (AdminField.USERNAME, "abc", ValidationMessage.MIN_LENGTH_5, False), (AdminField.PASSWORD, "", ValidationMessage.REQUIRED, True), (AdminField.PASSWORD, "123", ValidationMessage.MIN_LENGTH_7, True), (AdminField.CONFIRM_PASSWORD, "WrongPass@123", ValidationMessage.PASSWORDS_DO_NOT_MATCH, True)]
+    ADD_TEXT_VALIDATION_CASES = [(AdminField.USERNAME, "", ValidationMessage.REQUIRED), (AdminField.USERNAME, "   ", ValidationMessage.REQUIRED), (AdminField.USERNAME, "usr", ValidationMessage.MIN_LENGTH_5), (AdminField.USERNAME, "user_" + "x" * 36, ValidationMessage.MAX_LENGTH.format(40)), (AdminField.PASSWORD, "123", ValidationMessage.MIN_LENGTH_7), (AdminField.PASSWORD, "PasswordOnly", ValidationMessage.PASSWORD_NO_NUMBER), (AdminField.PASSWORD, "PASSWORD123", ValidationMessage.PASSWORD_NO_LOWERCASE), (AdminField.PASSWORD, "Test User@123", ValidationMessage.PASSWORD_NO_SPACES), (AdminField.PASSWORD, "Pass1_" + "x" * 59, ValidationMessage.MAX_LENGTH.format(64)), (AdminField.CONFIRM_PASSWORD, "", ValidationMessage.PASSWORDS_DO_NOT_MATCH), (AdminField.CONFIRM_PASSWORD, "Mismatch@123", ValidationMessage.PASSWORDS_DO_NOT_MATCH)]
+    EDIT_TEXT_VALIDATION_CASES = [(AdminField.USERNAME, "", ValidationMessage.REQUIRED, False), (AdminField.USERNAME, "usr", ValidationMessage.MIN_LENGTH_5, False), (AdminField.PASSWORD, "123", ValidationMessage.MIN_LENGTH_7, True), (AdminField.CONFIRM_PASSWORD, "WrongPass@123", ValidationMessage.PASSWORDS_DO_NOT_MATCH, True)]
 
     @classmethod
-    def resolve_username(cls, prefix: str = "usr", username: str | None = None) -> str:
-        return username or cls.generate_unique_id(prefix)
+    async def resolve_username(cls, prefix: str = "usr", username: str | None = None) -> str:
+        return username or await cls.generate_unique_id(prefix)
 
     @classmethod
-    def sorting_usernames(cls, count: int = 3) -> list[str]:
-        return [cls.generate_unique_id(f"srt_{idx}") for idx in range(1, count + 1)]
+    async def sorting_usernames(cls, count: int = 2) -> list[str]:
+        return [await cls.generate_unique_id(f"srt_{idx}") for idx in range(1, count + 1)]
+
+    @classmethod
+    async def bulk_usernames(cls, count: int = 2) -> list[str]:
+        batch_tag = await cls.generate_unique_id(cls.BULK_PREFIX, length=4)
+        return [await cls.generate_unique_id(f"{batch_tag}_{idx}", length=3) for idx in range(1, count + 1)]
 
 
 class ManagedRecord:
-    def __init__(self, name: str | None = None):
+    def __init__(self, name: str | None = None, record_id: int | None = None):
         self.name = name
+        self.record_id = record_id
 
-    def rename(self, new_name: str) -> str:
+    async def rename(self, new_name: str, record_id: int | None = None) -> str:
         self.name = new_name
+        if record_id is not None:
+            self.record_id = record_id
         return new_name
 
-    def clear(self):
+    async def clear(self):
         self.name = None
+        self.record_id = None

@@ -9,10 +9,16 @@ class ElementActions:
         self.waits = Waits(page)
 
     async def open_website(self, url: str):
-        await self.page.goto(url, wait_until="domcontentloaded")
+        await self.page.goto(url, wait_until=self.waits.DEFAULT_WAIT_UNTIL)
+
+    async def reload_page(self):
+        await self.page.reload(wait_until=self.waits.DEFAULT_WAIT_UNTIL)
 
     def find_locator(self, selector: Selector, *args) -> Locator:
-        return self.waits.to_locator(selector, *args)
+        if isinstance(selector, Locator):
+            return selector
+        formatted = selector.format(*args) if args else selector
+        return self.page.locator(formatted)
 
     async def is_element_visible(self, selector: Selector, *args) -> bool:
         return await self.find_locator(selector, *args).is_visible()
@@ -27,7 +33,7 @@ class ElementActions:
         await self.find_locator(selector, *args).click()
 
     async def click_and_wait_for_api(self, selector: Selector, api_endpoint: str, *args, method: str = None, status: int = 200):
-        def _matches(res):
+        async def _matches(res):
             return api_endpoint in res.url and res.status == status and (not method or res.request.method == method)
 
         async with self.page.expect_response(_matches):
@@ -38,3 +44,18 @@ class ElementActions:
 
     async def get_all_texts(self, selector: Selector, *args) -> list[str]:
         return await self.find_locator(selector, *args).all_inner_texts()
+
+    async def select_value_from_dropdown(self, selector: Selector, option_value: str, *args):
+        await self.find_locator(selector, *args).select_option(label=option_value)
+
+    async def file_upload(self, selector: Selector, file_path: str, *args):
+        await self.find_locator(selector, *args).set_input_files(file_path)
+
+    async def mouse_hover(self, selector: Selector, *args):
+        await self.find_locator(selector, *args).hover()
+
+    async def scroll_into_view_if_needed(self, locator_value: Selector):
+        await self.find_locator(locator_value).scroll_into_view_if_needed()
+
+    async def get_visible_text(self, locator_value: Selector) -> str:
+        return await self.find_locator(locator_value).inner_text()
