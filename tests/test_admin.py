@@ -9,7 +9,8 @@ from utils.test_data import AdminData, AdminField, ApiEndpoint, AppRoute, Button
 
 @pytest.fixture(autouse=True)
 async def ensure_admin_ready(login_page: LoginPage, admin_page: AdminPage):
-    await login_page.ensure_logged_in()
+    if AppRoute.LOGIN in admin_page.page.url:
+        await login_page.ensure_logged_in()
     if AppRoute.ADMIN_USERS in admin_page.page.url:
         current_search = await admin_page.actions.find_locator(admin_page.INPUT_BY_LABEL, AdminField.USERNAME).input_value() if await admin_page.actions.is_element_visible(admin_page.INPUT_BY_LABEL, AdminField.USERNAME) else ""
         if current_search:
