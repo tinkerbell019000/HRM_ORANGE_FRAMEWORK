@@ -32,13 +32,13 @@ pipeline {
                 )]) {
                     sh '''
                         mkdir -p reports
-                        docker run --name ${CONTAINER_NAME} --ipc=host \
-                          -e BASE_URL="${BASE_URL}" \
-                          -e HEADLESS="${HEADLESS}" \
-                          -e BROWSER="${BROWSER}" \
-                          -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
-                          -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
-                          ${IMAGE_NAME} pytest -n 2 --dist load
+                        docker run --name ${CONTAINER_NAME} --ipc=host --shm-size=2g \
+                        -e BASE_URL="${BASE_URL}" \
+                        -e HEADLESS="${HEADLESS}" \
+                        -e BROWSER="${BROWSER}" \
+                        -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
+                        -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
+                        ${IMAGE_NAME} pytest -n 3 --dist load -vv
                     '''
                 }
             }
