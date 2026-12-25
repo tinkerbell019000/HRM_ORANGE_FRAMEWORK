@@ -38,7 +38,7 @@ pipeline {
                           -e BROWSER="${BROWSER}" \
                           -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
                           -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
-                          ${IMAGE_NAME} pytest -n 3 --dist load -vv
+                          ${IMAGE_NAME} pytest
                     '''
                 }
             }
