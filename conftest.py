@@ -35,7 +35,7 @@ async def _fetch_auth_state() -> dict:
         browser = await _launch_browser(p)
         context = await browser.new_context()
         setup_page = await context.new_page()
-        await LoginPage(setup_page).actions.open_website(Config.url(AppRoute.LOGIN))
+        await LoginPage(setup_page).actions.open_website(await Config.url(AppRoute.LOGIN))
         await LoginPage(setup_page).ensure_logged_in()
         state = await context.storage_state()
         await context.close()
