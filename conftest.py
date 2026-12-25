@@ -43,12 +43,12 @@ async def _fetch_auth_state() -> dict:
         return state
 
 
-async def pytest_configure(config):
+def pytest_configure(config):
     if not hasattr(config, "workerinput"):
         config._shared_auth_state = asyncio.run(_fetch_auth_state())
 
 
-async def pytest_configure_node(node):
+def pytest_configure_node(node):
     node.workerinput["auth_state"] = node.config._shared_auth_state
 
 
