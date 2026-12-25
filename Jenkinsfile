@@ -13,15 +13,10 @@ pipeline {
         BROWSER = 'chrome'
         PYTHONUNBUFFERED = '1'
         IMAGE_NAME = "hrm-orange-tests:${env.BUILD_NUMBER}"
+        CONTAINER_NAME = "hrm-orange-runner-${env.BUILD_NUMBER}"
     }
 
     stages {
-        stage('Checkout') {
-            steps {
-                checkout scm
-            }
-        }
-
         stage('Build Test Image') {
             steps {
                 sh 'docker build -t ${IMAGE_NAME} .'
@@ -37,14 +32,13 @@ pipeline {
                 )]) {
                     sh '''
                         mkdir -p reports
-                        docker run --rm --ipc=host \
+                        docker run --name ${CONTAINER_NAME} --ipc=host \
                           -e BASE_URL="${BASE_URL}" \
                           -e HEADLESS="${HEADLESS}" \
                           -e BROWSER="${BROWSER}" \
                           -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
                           -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
-                          -v "${WORKSPACE}/reports:/app/reports" \
-                          ${IMAGE_NAME} pytest -n 6 --dist load
+                          ${IMAGE_NAME} pytest -n 2 --dist load
                     '''
                 }
             }
@@ -53,7 +47,11 @@ pipeline {
 
     post {
         always {
-            sh 'docker rmi -f ${IMAGE_NAME} || true'
+            sh '''
+                docker cp ${CONTAINER_NAME}:/app/reports/. reports/ || true
+                docker rm -f ${CONTAINER_NAME} || true
+                docker rmi -f ${IMAGE_NAME} || true
+            '''
             archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
             publishHTML(target: [
                 allowMissing: true,
