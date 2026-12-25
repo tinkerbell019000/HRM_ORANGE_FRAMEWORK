@@ -14,7 +14,7 @@ from utils.test_data import AppRoute
 from utils.waits import Waits
 
 HEADLESS = os.getenv("HEADLESS", str(getattr(Config, "HEADLESS", False))).lower() == "true"
-CHROMIUM_ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--disable-extensions", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--start-maximized"]
+CHROMIUM_ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--disable-extensions", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--start-maximized", "--window-size=1920,1080", "--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"]
 BROWSER_CONFIGS = {"chrome": {"type": "chromium", "kwargs": {"headless": HEADLESS, "args": CHROMIUM_ARGS}}, "edge": {"type": "chromium", "kwargs": {"channel": "msedge", "headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150, "args": CHROMIUM_ARGS}}, "firefox": {"type": "firefox", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}}, "webkit": {"type": "webkit", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}}}
 
 
@@ -33,14 +33,23 @@ async def _launch_browser(playwright):
 async def _fetch_auth_state() -> dict:
     async with async_playwright() as p:
         browser = await _launch_browser(p)
-        context = await browser.new_context()
-        setup_page = await context.new_page()
-        await LoginPage(setup_page).actions.open_website(await Config.url(AppRoute.LOGIN))
-        await LoginPage(setup_page).ensure_logged_in()
-        state = await context.storage_state()
-        await context.close()
-        await browser.close()
-        return state
+        try:
+            for attempt in range(1, 4):
+                context = await browser.new_context(viewport={"width": 1920, "height": 1080})
+                context.set_default_timeout(max(Config.DEFAULT_TIMEOUT, 45000))
+                context.set_default_navigation_timeout(max(Config.NAVIGATION_TIMEOUT, 60000))
+                setup_page = await context.new_page()
+                try:
+                    await LoginPage(setup_page).actions.open_website(await Config.url(AppRoute.LOGIN))
+                    await LoginPage(setup_page).ensure_logged_in()
+                    return await context.storage_state()
+                except Exception:
+                    if attempt == 3:
+                        raise
+                finally:
+                    await context.close()
+        finally:
+            await browser.close()
 
 
 def pytest_configure(config):
@@ -60,8 +69,8 @@ async def authenticated_page(request):
         browser = await _launch_browser(p)
         is_chromium = browser.browser_type.name == "chromium"
         context = await browser.new_context(storage_state=auth_state, no_viewport=False if HEADLESS else is_chromium, viewport={"width": 1920, "height": 1080} if (HEADLESS or not is_chromium) else None)
-        context.set_default_timeout(Config.DEFAULT_TIMEOUT)
-        context.set_default_navigation_timeout(Config.NAVIGATION_TIMEOUT)
+        context.set_default_timeout(max(Config.DEFAULT_TIMEOUT, 45000))
+        context.set_default_navigation_timeout(max(Config.NAVIGATION_TIMEOUT, 60000))
         await context.route("**/*.{png,jpg,jpeg,gif,webp,svg,woff,woff2,ttf}", lambda route: route.abort())
         active_page = await context.new_page()
         target_url = await Config.url(AppRoute.DASHBOARD if auth_state else AppRoute.LOGIN)

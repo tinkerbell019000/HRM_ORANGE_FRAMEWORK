@@ -23,7 +23,8 @@ async def ensure_admin_ready(login_page: LoginPage, admin_page: AdminPage):
 async def reusable_user(login_page: LoginPage, admin_page: AdminPage):
     record = ManagedRecord()
     try:
-        await login_page.ensure_logged_in()
+        if AppRoute.LOGIN in admin_page.page.url:
+            await login_page.ensure_logged_in()
         record = await admin_page.create_user_record_via_api()
         yield record
     finally:

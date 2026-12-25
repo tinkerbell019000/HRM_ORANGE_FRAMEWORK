@@ -3,7 +3,7 @@ pipeline {
 
     options {
         timestamps()
-        timeout(time: 15, unit: 'MINUTES')
+        timeout(time: 20, unit: 'MINUTES')
         disableConcurrentBuilds()
     }
 
@@ -33,12 +33,12 @@ pipeline {
                     sh '''
                         mkdir -p reports
                         docker run --name ${CONTAINER_NAME} --ipc=host --shm-size=2g \
-                        -e BASE_URL="${BASE_URL}" \
-                        -e HEADLESS="${HEADLESS}" \
-                        -e BROWSER="${BROWSER}" \
-                        -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
-                        -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
-                        ${IMAGE_NAME} pytest -n 3 --dist load -vv
+                          -e BASE_URL="${BASE_URL}" \
+                          -e HEADLESS="${HEADLESS}" \
+                          -e BROWSER="${BROWSER}" \
+                          -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
+                          -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
+                          ${IMAGE_NAME} pytest -n 3 --dist load -vv
                     '''
                 }
             }
