@@ -22,16 +22,18 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: 'orangehrm-login-creds',
-                    usernameVariable: 'HRM_USER',
-                    passwordVariable: 'HRM_PASS'
+                    usernameVariable: 'ORANGEHRM_USERNAME',
+                    passwordVariable: 'ORANGEHRM_PASSWORD'
                 )]) {
                     sh '''
                         docker run --rm \
-                        --shm-size=2g \
-                        -e BASE_URL="$BASE_URL" \
-                        -v "$WORKSPACE/report_output:/app/report_output" \
+                        -e HEADLESS=true \
+                        -e BROWSER=chromium \
+                        -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
+                        -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
+                        -v "${WORKSPACE}/reports:/app/reports" \
                         orangehrm-tests \
-                        pytest -n 4 --headless --username="$HRM_USER" --password="$HRM_PASS"
+                        pytest -n 4 --headless--html=reports/report.html --self-contained-html
                     '''
                 }
             }
