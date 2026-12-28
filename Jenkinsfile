@@ -21,7 +21,7 @@ pipeline {
         stage('Run Playwright Tests') {
             steps {
                 withCredentials([usernamePassword(
-                    credentialsId: 'orangehrm-login-creds',
+                    credentialsId: 'orangehrm-credentials',
                     usernameVariable: 'ORANGEHRM_USERNAME',
                     passwordVariable: 'ORANGEHRM_PASSWORD'
                 )]) {
