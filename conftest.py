@@ -71,7 +71,7 @@ async def authenticated_page(request):
         context = await browser.new_context(storage_state=auth_state, no_viewport=False if HEADLESS else is_chromium, viewport={"width": 1920, "height": 1080} if (HEADLESS or not is_chromium) else None)
         context.set_default_timeout(max(Config.DEFAULT_TIMEOUT, 45000))
         context.set_default_navigation_timeout(max(Config.NAVIGATION_TIMEOUT, 60000))
-        await context.route("**/*.{png,jpg,jpeg,gif,webp,svg,woff,woff2,ttf}", lambda route: route.abort())
+        await context.route("**/*.{png,jpg,jpeg,gif,webp}", lambda route: route.abort())
         active_page = await context.new_page()
         target_url = await Config.url(AppRoute.DASHBOARD if auth_state else AppRoute.LOGIN)
         await active_page.goto(target_url)

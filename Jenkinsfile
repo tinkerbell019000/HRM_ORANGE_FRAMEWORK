@@ -1,12 +1,10 @@
 pipeline {
     agent any
-
     options {
         timestamps()
         timeout(time: 20, unit: 'MINUTES')
         disableConcurrentBuilds()
     }
-
     environment {
         BASE_URL = 'https://opensource-demo.orangehrmlive.com/web/index.php'
         HEADLESS = 'true'
@@ -15,14 +13,12 @@ pipeline {
         IMAGE_NAME = "hrm-orange-tests:${env.BUILD_NUMBER}"
         CONTAINER_NAME = "hrm-orange-runner-${env.BUILD_NUMBER}"
     }
-
     stages {
         stage('Build Test Image') {
             steps {
                 sh 'docker build -t ${IMAGE_NAME} .'
             }
         }
-
         stage('Run UI Tests') {
             steps {
                 withCredentials([usernamePassword(
@@ -38,13 +34,12 @@ pipeline {
                           -e BROWSER="${BROWSER}" \
                           -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
                           -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
-                          ${IMAGE_NAME} pytest
+                          ${IMAGE_NAME} pytest -n 3 --dist load -vv
                     '''
                 }
             }
         }
     }
-
     post {
         always {
             sh '''

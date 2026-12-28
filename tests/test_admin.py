@@ -45,20 +45,20 @@ async def managed_user(admin_page: AdminPage):
 async def managed_users(admin_page: AdminPage):
     records: list[ManagedRecord] = []
     try:
-        records = list(await asyncio.gather(*(admin_page.create_user_record_via_api(username=u) for u in await AdminData.sorting_usernames())))
-        yield [r.name for r in records]
+        records = list(await asyncio.gather(*(admin_page.create_user_record_via_api(username=u_name) for u_name in await AdminData.sorting_usernames())))
+        yield [r_name.name for r_name in records]
     finally:
-        await admin_page.delete_by_ids(ApiEndpoint.ADMIN_USERS, *(r.record_id for r in records))
+        await admin_page.delete_by_ids(ApiEndpoint.ADMIN_USERS, *(r_name.record_id for r_name in records))
 
 
 @pytest.fixture
 async def bulk_managed_users(admin_page: AdminPage):
     records: list[ManagedRecord] = []
     try:
-        records = list(await asyncio.gather(*(admin_page.create_user_record_via_api(username=u) for u in await AdminData.bulk_usernames())))
+        records = list(await asyncio.gather(*(admin_page.create_user_record_via_api(username=u_name) for u_name in await AdminData.bulk_usernames())))
         yield records
     finally:
-        await admin_page.delete_by_ids(ApiEndpoint.ADMIN_USERS, *(r.record_id for r in records))
+        await admin_page.delete_by_ids(ApiEndpoint.ADMIN_USERS, *(r_name.record_id for r_name in records))
 
 
 @pytest.mark.parametrize("dropdown_label", AdminData.DROPDOWN_REQUIRED_CASES)
@@ -181,4 +181,4 @@ async def test_invalid_route_returns_not_found(admin_page: AdminPage):
 
 
 async def test_all_module_routes_health(admin_page: AdminPage):
-    await admin_page.verify_routes_status(*(r for r in AppRoute if r != AppRoute.INVALID_ROUTE))
+    await admin_page.verify_routes_status(*(r_name for r_name in AppRoute if r_name != AppRoute.INVALID_ROUTE))

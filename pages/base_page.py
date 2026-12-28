@@ -64,10 +64,12 @@ class BasePage:
         if route not in self.page.url:
             await self.actions.open_website(await Config.url(route))
             await self.asserts.assert_url(route, exact=False)
+            if wait_table:
+                await self.wait_for_loader()
         elif reload:
             await self.actions.reload_page()
-        if wait_table:
-            await self.wait_for_loader()
+            if wait_table:
+                await self.wait_for_loader()
 
     async def reload_route(self, route: str, wait_table: bool = True):
         await self.navigate_to_route(route, wait_table=wait_table, reload=True)
