@@ -18,5 +18,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 
 COPY . .
 
+RUN mkdir -p /app/reports && chmod -R 777 /app
+
 CMD ["pytest"]
  

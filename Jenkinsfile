@@ -6,9 +6,28 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
 
-    environment {            
+    parameters {
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['qa', 'staging', 'dev'],
+            description: 'Target environment'
+        )
+        choice(
+            name: 'BROWSER',
+            choices: ['chromium', 'firefox', 'webkit'],
+            description: 'Browser to run'
+        )
+        string(
+            name: 'GREP_TAG',
+            defaultValue: '',
+            description: 'Optional pytest marker/tag to run (e.g., smoke)'
+        )
+    }
+
+    environment {
         DOCKER_BUILDKIT = '1'
-        BASE_URL = "https://opensource-demo.orangehrmlive.com/web/index.php"
+        BASE_URL = 'https://opensource-demo.orangehrmlive.com/web/index.php'
+        PYTHONUNBUFFERED = '1'
     }
 
     stages {
@@ -25,23 +44,27 @@ pipeline {
                     usernameVariable: 'ORANGEHRM_USERNAME',
                     passwordVariable: 'ORANGEHRM_PASSWORD'
                 )]) {
-                    sh '''
-                        rm -rf "${WORKSPACE}/reports" && mkdir -p "${WORKSPACE}/reports"
-                        docker run --rm --ipc=host \
-                        -u $(id -u):$(id -g) \
-                        -e HOME=/tmp \
-                        -e BASE_URL="${BASE_URL}" \
-                        -e HEADLESS=true \
-                        -e BROWSER=chromium \
-                        -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
-                        -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
-                        -v "${WORKSPACE}/reports:/app/reports" \
-                        orangehrm-tests \
-                        pytest -n 4 --html=reports/report.html --self-contained-html
-                        docker cp orangehrm-runner:/app/reports/. "${WORKSPACE}/reports/" || true
-                        docker rm -f orangehrm-runner || true
-                        exit $EXIT_CODE
-                    '''
+                    script {
+                        def cleanTag = params.GREP_TAG?.trim()?.replaceAll(/^@/, '')
+                        def tagArg = cleanTag ? "-m \"${cleanTag}\"" : ""
+                        sh """
+                            docker run --rm -v "\${WORKSPACE}:/ws" alpine rm -rf /ws/reports || rm -rf "\${WORKSPACE}/reports"
+                            mkdir -p "\${WORKSPACE}/reports"
+                            docker run --rm --ipc=host --shm-size=2g \
+                              -u \$(id -u):\$(id -g) \
+                              -e HOME=/tmp \
+                              -e PYTHONUNBUFFERED="${PYTHONUNBUFFERED}" \
+                              -e BASE_URL="${BASE_URL}" \
+                              -e ENVIRONMENT="${params.ENVIRONMENT ?: 'qa'}" \
+                              -e HEADLESS=true \
+                              -e BROWSER="${params.BROWSER ?: 'chromium'}" \
+                              -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
+                              -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
+                              -v "\${WORKSPACE}/reports:/app/reports" \
+                              orangehrm-tests \
+                              pytest -n 4 -p no:cacheprovider --html=reports/report.html --self-contained-html ${tagArg}
+                        """
+                    }
                 }
             }
         }
@@ -50,6 +73,14 @@ pipeline {
     post {
         always {
             archiveArtifacts artifacts: 'reports/**/*', allowEmptyArchive: true
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports',
+                reportFiles: 'report.html',
+                reportName: 'Playwright Pytest HTML Report'
+            ])
             sh 'docker image prune -f || true'
         }
     }
