@@ -103,8 +103,9 @@ class BasePage:
             await self.actions.open_website(await Config.url(AppRoute.ADMIN_USERS if "admin" in self.page.url else AppRoute.DASHBOARD))
 
     async def open_add_record(self, ready_selector: str, ready_label: str):
-        await self.actions.waits.wait_for_element_visible(self.BUTTON_BY_TEXT, ButtonText.ADD)
-        await self.click_button(ButtonText.ADD)
+        add_btn = await self.actions.waits.wait_for_element_visible(self.BUTTON_BY_TEXT, ButtonText.ADD)
+        await add_btn.scroll_into_view_if_needed()
+        await add_btn.click()
         await self.wait_for_page_ready(ready_selector, ready_label)
 
     async def set_control(self, control_type: str, label: str, value: str | None = None):
@@ -115,7 +116,10 @@ class BasePage:
             return
         if control_type == ControlType.DROPDOWN:
             await self.actions.click_on_element(self.DROPDOWN_BY_LABEL, label)
-            await (self.actions.click_on_element(self.DROPDOWN_OPTION, value) if value else self.actions.click_on_element(self.DROPDOWN_PLACEHOLDER))
+            option_selector = self.DROPDOWN_OPTION if value else self.DROPDOWN_PLACEHOLDER
+            option_args = (value,) if value else ()
+            await self.actions.waits.wait_for_element_visible(option_selector, *option_args)
+            await self.actions.click_on_element(option_selector, *option_args)
             return
         await self.actions.enter_text(self.INPUT_BY_LABEL, value or "", label)
         option = self.actions.find_locator(self.AUTOCOMPLETE_OPTION).first
