@@ -48,9 +48,10 @@ pipeline {
                         def cleanTag = params.GREP_TAG?.trim()?.replaceAll(/^@/, '')
                         def tagArg = cleanTag ? "-m \"${cleanTag}\"" : ""
                         sh """
-                            docker run --rm -v "\${WORKSPACE}:/ws" alpine rm -rf /ws/reports || rm -rf "\${WORKSPACE}/reports"
-                            mkdir -p "\${WORKSPACE}/reports"
-                            docker run --rm --ipc=host --shm-size=2g \
+                            rm -rf "\${WORKSPACE}/reports" && mkdir -p "\${WORKSPACE}/reports"
+                            docker rm -f orangehrm-runner 2>/dev/null || true
+                            set +e
+                            docker run --name orangehrm-runner --ipc=host --shm-size=2g \
                               -u \$(id -u):\$(id -g) \
                               -e HOME=/tmp \
                               -e PYTHONUNBUFFERED="${PYTHONUNBUFFERED}" \
@@ -60,9 +61,13 @@ pipeline {
                               -e BROWSER="${params.BROWSER ?: 'chromium'}" \
                               -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
                               -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
-                              -v "\${WORKSPACE}/reports:/app/reports" \
                               orangehrm-tests \
                               pytest -n 4 -p no:cacheprovider --html=reports/report.html --self-contained-html ${tagArg}
+                            TEST_EXIT=\$?
+                            set -e
+                            docker cp orangehrm-runner:/app/reports/. "\${WORKSPACE}/reports/" || true
+                            docker rm -f orangehrm-runner 2>/dev/null || true
+                            exit \$TEST_EXIT
                         """
                     }
                 }
