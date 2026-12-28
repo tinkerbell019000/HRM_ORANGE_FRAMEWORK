@@ -38,6 +38,9 @@ pipeline {
                         -v "${WORKSPACE}/reports:/app/reports" \
                         orangehrm-tests \
                         pytest -n 4 --html=reports/report.html --self-contained-html
+                        docker cp orangehrm-runner:/app/reports/. "${WORKSPACE}/reports/" || true
+                        docker rm -f orangehrm-runner || true
+                        exit $EXIT_CODE
                     '''
                 }
             }
