@@ -33,7 +33,7 @@ pipeline {
                         -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
                         -v "${WORKSPACE}/reports:/app/reports" \
                         orangehrm-tests \
-                        pytest -n 4 --headless--html=reports/report.html --self-contained-html
+                        pytest -n 4 --html=reports/report.html --self-contained-html
                     '''
                 }
             }
