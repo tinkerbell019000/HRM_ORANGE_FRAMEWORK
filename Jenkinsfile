@@ -56,7 +56,7 @@ pipeline {
                               -e PYTHONUNBUFFERED="${PYTHONUNBUFFERED}" \
                               -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
                               -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
-                              ${IMAGE_NAME} pytest -n 3 --dist load ${tagArg}
+                              ${IMAGE_NAME} pytest
                         """
                     }
                 }
