@@ -1,5 +1,3 @@
-
-```groovy
 pipeline {
     agent any
     options {
@@ -25,7 +23,7 @@ pipeline {
         )
     }
     environment {
-        DEMO_HOST = 'opensource-demo.orangehrmlive.com'
+        DEMO_HOST = 'https://orangehrmlive.com'
         BASE_URL = "https://${env.DEMO_HOST}/web/index.php"
         HEADLESS = 'true'
         PYTHONUNBUFFERED = '1'
