@@ -8,7 +8,7 @@ pipeline {
 
     environment {            
         DOCKER_BUILDKIT = '1'
-        BASE_URL = "https://orangehrmlive.com"
+        BASE_URL = "https://opensource-demo.orangehrmlive.com/web/index.php"
     }
 
     stages {
@@ -21,7 +21,7 @@ pipeline {
         stage('Run Playwright Tests') {
             steps {
                 withCredentials([usernamePassword(
-                    credentialsId: 'orangehrm-login-creds',
+                    credentialsId: 'orangehrm-credentials',
                     usernameVariable: 'ORANGEHRM_USERNAME',
                     passwordVariable: 'ORANGEHRM_PASSWORD'
                 )]) {
@@ -37,7 +37,7 @@ pipeline {
                         -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
                         -v "${WORKSPACE}/reports:/app/reports" \
                         orangehrm-tests \
-                        pytest -n 2 --html=reports/report.html --self-contained-html
+                        pytest -n 4 --html=reports/report.html --self-contained-html
                     '''
                 }
             }
