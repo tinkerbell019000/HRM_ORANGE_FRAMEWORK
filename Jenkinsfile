@@ -8,7 +8,7 @@ pipeline {
 
     environment {            
         DOCKER_BUILDKIT = '1'
-        BASE_URL = "https://opensource-demo.orangehrmlive.com/"
+        BASE_URL = "https://opensource-demo.orangehrmlive.com/web/index.php"
     }
 
     stages {
