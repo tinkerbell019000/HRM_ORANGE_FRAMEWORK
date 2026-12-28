@@ -14,7 +14,7 @@ class BasePage:
     SIDE_MENU_ITEM = "aside span:text-is('{}')"
     TOP_NAV_TAB = "header nav li:has-text('{}')"
     TOP_NAV_OPTION = "header nav [role='menu'] a:text-is('{}')"
-    BUTTON_BY_TEXT = "button:text-is('{}')"
+    BUTTON_BY_TEXT = "button:has-text('{}')"
     SUBMIT_BUTTON = "button[type='submit']"
     TOAST_MESSAGE = "[aria-live='assertive'] p:has-text('{}')"
     INPUT_BY_LABEL = "div:has(> label:text-is('{}')) + div input"
