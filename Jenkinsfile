@@ -23,8 +23,7 @@ pipeline {
         )
     }
     environment {
-        DEMO_HOST = 'https://orangehrmlive.com'
-        BASE_URL = "https://${env.DEMO_HOST}/web/index.php"
+        BASE_URL = 'https://opensource-demo.orangehrmlive.com/web/index.php'
         HEADLESS = 'true'
         PYTHONUNBUFFERED = '1'
         IMAGE_NAME = "hrm-orange-tests:${env.BUILD_NUMBER}"
