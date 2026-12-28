@@ -1,10 +1,28 @@
 pipeline {
     agent any
-
+    options {
+        timeout(time: 30, unit: 'MINUTES')
+    }
+    parameters {
+        choice(
+            name: 'ENVIRONMENT',
+            choices: ['qa', 'staging', 'dev'],
+            description: 'Target environment'
+        )
+        choice(
+            name: 'BROWSER',
+            choices: ['chromium', 'firefox', 'webkit'],
+            description: 'Browser to run'
+        )
+        string(
+            name: 'GREP_TAG',
+            defaultValue: '',
+            description: 'Optional pytest marker/tag to run (e.g., smoke)'
+        )
+    }
     environment {
         BASE_URL = 'https://opensource-demo.orangehrmlive.com/web/index.php'
         HEADLESS = 'true'
-        BROWSER = 'chrome'
         PYTHONUNBUFFERED = '1'
         IMAGE_NAME = "hrm-orange-tests:${env.BUILD_NUMBER}"
         CONTAINER_NAME = "hrm-orange-runner-${env.BUILD_NUMBER}"
@@ -22,16 +40,23 @@ pipeline {
                     usernameVariable: 'ORANGEHRM_USERNAME',
                     passwordVariable: 'ORANGEHRM_PASSWORD'
                 )]) {
-                    sh '''
-                        mkdir -p reports
-                        docker run --name ${CONTAINER_NAME} --ipc=host --shm-size=2g \
-                          -e BASE_URL="${BASE_URL}" \
-                          -e HEADLESS="${HEADLESS}" \
-                          -e BROWSER="${BROWSER}" \
-                          -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
-                          -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
-                          ${IMAGE_NAME} pytest
-                    '''
+                    script {
+                        def cleanTag = params.GREP_TAG?.trim()?.replaceAll(/^@/, '')
+                        def tagArg = cleanTag ? "-m \"${cleanTag}\"" : ""
+                        sh """
+                            mkdir -p reports
+                            docker rm -f ${CONTAINER_NAME} 2>/dev/null || true
+                            docker run --name ${CONTAINER_NAME} --ipc=host --shm-size=2g \
+                              -e BASE_URL="${BASE_URL}" \
+                              -e ENVIRONMENT="${params.ENVIRONMENT ?: 'qa'}" \
+                              -e HEADLESS="${HEADLESS}" \
+                              -e BROWSER="${params.BROWSER ?: 'chromium'}" \
+                              -e PYTHONUNBUFFERED="${PYTHONUNBUFFERED}" \
+                              -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
+                              -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
+                              ${IMAGE_NAME} pytest ${tagArg}
+                        """
+                    }
                 }
             }
         }
