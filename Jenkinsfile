@@ -1,7 +1,11 @@
+
+```groovy
 pipeline {
     agent any
     options {
+        timestamps()
         timeout(time: 30, unit: 'MINUTES')
+        disableConcurrentBuilds()
     }
     parameters {
         choice(
@@ -21,7 +25,8 @@ pipeline {
         )
     }
     environment {
-        BASE_URL = 'https://opensource-demo.orangehrmlive.com/web/index.php'
+        DEMO_HOST = 'opensource-demo.orangehrmlive.com'
+        BASE_URL = "https://${env.DEMO_HOST}/web/index.php"
         HEADLESS = 'true'
         PYTHONUNBUFFERED = '1'
         IMAGE_NAME = "hrm-orange-tests:${env.BUILD_NUMBER}"
@@ -54,7 +59,7 @@ pipeline {
                               -e PYTHONUNBUFFERED="${PYTHONUNBUFFERED}" \
                               -e ORANGEHRM_USERNAME="${ORANGEHRM_USERNAME}" \
                               -e ORANGEHRM_PASSWORD="${ORANGEHRM_PASSWORD}" \
-                              ${IMAGE_NAME} pytest ${tagArg}
+                              ${IMAGE_NAME} pytest -n 3 --dist load ${tagArg}
                         """
                     }
                 }

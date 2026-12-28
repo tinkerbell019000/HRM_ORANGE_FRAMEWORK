@@ -14,12 +14,14 @@ from utils.test_data import AppRoute
 from utils.waits import Waits
 
 HEADLESS = os.getenv("HEADLESS", str(getattr(Config, "HEADLESS", False))).lower() == "true"
-CHROMIUM_ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--disable-extensions", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--start-maximized", "--window-size=1920,1080", "--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"]
-BROWSER_CONFIGS = {"chrome": {"type": "chromium", "kwargs": {"headless": HEADLESS, "args": CHROMIUM_ARGS}}, "edge": {"type": "chromium", "kwargs": {"channel": "msedge", "headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150, "args": CHROMIUM_ARGS}}, "firefox": {"type": "firefox", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}}, "webkit": {"type": "webkit", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}}}
+BASE_CHROMIUM_ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--disable-extensions", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--window-size=1920,1080", "--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"]
+CHROMIUM_ARGS = BASE_CHROMIUM_ARGS if HEADLESS else [*BASE_CHROMIUM_ARGS, "--start-maximized"]
+
+BROWSER_CONFIGS = {"chrome": {"type": "chromium", "kwargs": {"headless": HEADLESS, "args": CHROMIUM_ARGS}}, "chromium": {"type": "chromium", "kwargs": {"headless": HEADLESS, "args": CHROMIUM_ARGS}}, "edge": {"type": "chromium", "kwargs": {"channel": "msedge", "headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150, "args": CHROMIUM_ARGS}}, "firefox": {"type": "firefox", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}}, "webkit": {"type": "webkit", "kwargs": {"headless": HEADLESS, "slow_mo": 0 if HEADLESS else 150}}}
 
 
 async def _launch_browser(playwright):
-    requested = os.getenv("BROWSER", getattr(Config, "BROWSER", "chrome")).lower()
+    requested = (os.getenv("BROWSER") or getattr(Config, "BROWSER", "chrome")).strip().lower()
     last_err = None
     for name in dict.fromkeys([requested, "chrome"]):
         if cfg := BROWSER_CONFIGS.get(name):

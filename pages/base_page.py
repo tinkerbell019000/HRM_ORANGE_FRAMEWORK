@@ -105,7 +105,7 @@ class BasePage:
     async def open_add_record(self, ready_selector: str, ready_label: str):
         await self.actions.waits.wait_for_element_visible(self.BUTTON_BY_TEXT, ButtonText.ADD)
         await self.click_button(ButtonText.ADD)
-        await self.actions.waits.wait_for_element_hidden(self.TABLE_CONTAINER)
+        await self.wait_for_page_ready(ready_selector, ready_label)
 
     async def set_control(self, control_type: str, label: str, value: str | None = None):
         simple_selectors = {ControlType.TEXT: (self.actions.enter_text, self.INPUT_BY_LABEL, value or ""), ControlType.TEXTAREA: (self.actions.enter_text, self.TEXTAREA_BY_LABEL, value or ""), ControlType.CHECKBOX: (self.actions.click_on_element, self.CHECKBOX_BY_LABEL, None), ControlType.RADIO: (self.actions.click_on_element, self.RADIO_BY_LABEL, None)}
